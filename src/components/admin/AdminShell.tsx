@@ -9,12 +9,14 @@ import {
   ChevronRight,
   ClipboardCheck,
   ExternalLink,
+  FileSignature,
   GraduationCap,
   History,
   LayoutDashboard,
   LogOut,
   Menu,
   Settings,
+  Users,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -26,7 +28,9 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin/dashboard", label: "Tổng quan", icon: LayoutDashboard },
       { href: "/admin/rooms", label: "Quản lý Phòng", icon: BedDouble },
+      { href: "/admin/students", label: "Sinh viên Nội trú", icon: Users },
       { href: "/admin/registrations", label: "Xét duyệt Đơn", icon: ClipboardCheck, showPending: true },
+      { href: "/admin/contracts", label: "Hợp đồng KTX", icon: FileSignature },
       { href: "/admin/waves", label: "Đợt đăng ký", icon: CalendarRange },
     ],
   },

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Save, Trash2, Users, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowRightLeft, Loader2, Save, Trash2, Users, X } from "lucide-react";
 import type { Amenity, Gender, PublicRoom } from "@/lib/types";
 
 interface RoomStudent {
@@ -214,10 +215,22 @@ export function RoomDetailDrawer({ room, amenities, onClose, onUpdated }: RoomDe
           )}
 
           <div className="border-t border-black/10 pt-5">
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-stone-700">
-              <Users className="h-4 w-4 text-[#c8102e]" />
-              Sinh viên trong phòng ({students.length})
-            </h3>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-stone-700">
+                <Users className="h-4 w-4 text-[#c8102e]" />
+                Sinh viên trong phòng ({students.length})
+              </h3>
+              {students.length > 0 && (
+                <Link
+                  href="/admin/students"
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#111114] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#c8102e] transition"
+                >
+                  <ArrowRightLeft className="h-3.5 w-3.5" />
+                  Chuyển phòng
+                </Link>
+              )}
+            </div>
             {loadingStudents ? (
               <p className="text-sm text-stone-500">Đang tải danh sách sinh viên...</p>
             ) : students.length === 0 ? (

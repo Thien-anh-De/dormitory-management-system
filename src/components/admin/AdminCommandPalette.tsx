@@ -64,7 +64,7 @@ export function AdminCommandPalette({
         kind: "ROOM",
         id: `room-${r.id}`,
         label: `Phòng ${r.room_code}`,
-        sub: `${b ? formatBuildingName(b.name) : ""} · F${String(r.floor).padStart(2, "0")} · ${r.current_count}/${r.capacity} (${stText})`,
+        sub: `${b ? formatBuildingName(b.name) : ""} · Tầng ${r.floor} · ${r.current_count}/${r.capacity} (${stText})`,
         room: r,
       });
     }
@@ -149,17 +149,17 @@ export function AdminCommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#111111]/55 pt-[12vh] px-4"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/45 pt-[12vh] px-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={e => e.stopPropagation()}
-        className="w-full max-w-xl border-2 border-[#18181b] bg-white"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
-        <div className="flex items-center gap-3 border-b border-[#18181b] bg-[#f5f2eb] px-4 py-3">
-          <Search className="h-4 w-4 text-[#111111] shrink-0" />
+        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+          <Search className="h-4 w-4 text-slate-400 shrink-0" />
           <input
             type="text"
             autoFocus
@@ -169,20 +169,20 @@ export function AdminCommandPalette({
               setActiveIndex(0);
             }}
             placeholder="Nhập mã phòng (201D10), tầng, tòa nhà hoặc lệnh lọc..."
-            className="w-full bg-transparent text-sm font-semibold text-[#111111] placeholder:text-[#71717a] focus:outline-none"
+            className="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="border border-[#18181b] bg-white p-1 text-[#111111] hover:bg-[#111111] hover:text-white"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="max-h-80 overflow-y-auto divide-y divide-[#d4d0c8]">
+        <div className="max-h-80 overflow-y-auto p-2 space-y-0.5">
           {items.length === 0 ? (
-            <p className="py-8 text-center text-sm font-medium text-[#52525b]">
+            <p className="py-8 text-center text-sm font-medium text-slate-500">
               Không tìm thấy kết quả phù hợp.
             </p>
           ) : (
@@ -195,8 +195,8 @@ export function AdminCommandPalette({
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => executeItem(item)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition",
-                    active ? "bg-[#c8102e] text-white" : "text-[#111111] hover:bg-[#f5f2eb]"
+                    "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition",
+                    active ? "bg-red-50 text-[#c8102e]" : "text-slate-800 hover:bg-slate-50"
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -210,20 +210,13 @@ export function AdminCommandPalette({
                       <Filter className="h-4 w-4 shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <p className="truncate font-mono text-sm font-bold">{item.label}</p>
-                      <p
-                        className={cn(
-                          "truncate text-xs tabular-nums",
-                          active ? "text-red-100" : "text-[#52525b]"
-                        )}
-                      >
-                        {item.sub}
-                      </p>
+                      <p className="truncate text-sm font-bold">{item.label}</p>
+                      <p className="truncate text-xs text-slate-500 tabular-nums">{item.sub}</p>
                     </div>
                   </div>
                   {active && (
-                    <kbd className="border border-white/40 bg-black/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
-                      ENTER
+                    <kbd className="rounded bg-white border border-red-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#c8102e]">
+                      Enter
                     </kbd>
                   )}
                 </button>

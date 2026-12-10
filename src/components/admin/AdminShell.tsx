@@ -6,10 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BedDouble,
   CalendarRange,
+  ChevronRight,
   ClipboardCheck,
-  Command,
   ExternalLink,
   FileSignature,
+  GraduationCap,
   History,
   LayoutDashboard,
   LogOut,
@@ -21,21 +22,31 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
-  { href: "/admin/dashboard", label: "Tổng quan", icon: LayoutDashboard },
-  { href: "/admin/rooms", label: "Phòng (300P)", icon: BedDouble },
-  { href: "/admin/students", label: "Sinh viên", icon: Users },
-  { href: "/admin/registrations", label: "Xét duyệt", icon: ClipboardCheck, showPending: true },
-  { href: "/admin/contracts", label: "Hợp đồng", icon: FileSignature },
-  { href: "/admin/waves", label: "Đợt ĐK", icon: CalendarRange },
-  { href: "/admin/settings", label: "Cài đặt", icon: Settings },
-  { href: "/admin/audit-logs", label: "Nhật ký", icon: History },
+const NAV_GROUPS = [
+  {
+    title: "Vận hành KTX",
+    items: [
+      { href: "/admin/dashboard", label: "Tổng quan", icon: LayoutDashboard },
+      { href: "/admin/rooms", label: "Quản lý Phòng", icon: BedDouble },
+      { href: "/admin/students", label: "Sinh viên Nội trú", icon: Users },
+      { href: "/admin/registrations", label: "Xét duyệt Đơn", icon: ClipboardCheck, showPending: true },
+      { href: "/admin/contracts", label: "Hợp đồng KTX", icon: FileSignature },
+      { href: "/admin/waves", label: "Đợt đăng ký", icon: CalendarRange },
+    ],
+  },
+  {
+    title: "Hệ thống",
+    items: [
+      { href: "/admin/settings", label: "Cài đặt & Form", icon: Settings },
+      { href: "/admin/audit-logs", label: "Nhật ký hoạt động", icon: History },
+    ],
+  },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string>("");
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [sessionWarning, setSessionWarning] = useState(false);
@@ -93,119 +104,55 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     router.refresh();
   };
 
-  const openCommandPalette = () => {
-    window.dispatchEvent(new CustomEvent("hanu:open-command-palette"));
-  };
+  const allItems = NAV_GROUPS.flatMap(g => g.items);
+  const currentNav = allItems.find(i => pathname.startsWith(i.href));
+  const userInitial = userEmail ? userEmail.charAt(0).toUpperCase() : "A";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f5f2eb] text-[#111111]">
-      {/* ── FULL-WIDTH SWISS TOP NAVIGATION ── */}
-      <header className="sticky top-0 z-30 border-b border-[#18181b] bg-[#f5f2eb]">
-        <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between gap-3 px-4 sm:px-6">
-          {/* Brand Stamp */}
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(v => !v)}
-              aria-label="Mở menu quản trị"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[2px] border border-[#18181b] bg-white text-[#111111] hover:bg-[#ebe7de] xl:hidden"
-            >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
+    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
 
-            <Link href="/admin/dashboard" className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 items-center justify-center rounded-[2px] bg-[#c8102e] px-2.5 font-mono text-xs font-extrabold tracking-widest text-white">
-                HANU
-              </span>
-              <div className="leading-none">
-                <p className="text-sm font-extrabold tracking-tight text-[#111111]">KTX ADMIN</p>
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#52525b]">
-                  Quản trị Nội trú
-                </p>
-              </div>
-            </Link>
-          </div>
-
-          {/* Horizontal Navigation */}
-          <nav className="hidden xl:flex h-full items-stretch gap-1 overflow-x-auto no-scrollbar">
-            {NAV_ITEMS.map(item => {
-              const Icon = item.icon;
-              const active = pathname.startsWith(item.href);
-              const showBadge = "showPending" in item && item.showPending && pendingCount > 0;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "relative inline-flex items-center gap-1.5 px-3 text-xs font-bold uppercase tracking-[0.06em] whitespace-nowrap transition-colors border-b-2",
-                    active
-                      ? "border-[#c8102e] text-[#c8102e] bg-white/60"
-                      : "border-transparent text-[#52525b] hover:text-[#111111] hover:bg-white/40"
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{item.label}</span>
-                  {showBadge && (
-                    <span className="rounded-full bg-[#c8102e] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white tabular-nums leading-none">
-                      {pendingCount}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Right Utilities */}
-          <div className="flex items-center gap-2 shrink-0">
-            {pathname.startsWith("/admin/rooms") && (
-              <button
-                type="button"
-                onClick={openCommandPalette}
-                className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-[#18181b] bg-white px-2.5 text-xs font-bold text-[#111111] hover:bg-[#111111] hover:text-white transition"
-              >
-                <Command className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Tìm nhanh</span>
-                <kbd className="hidden md:inline rounded-[2px] border border-current/25 px-1 font-mono text-[10px]">
-                  Ctrl+K
-                </kbd>
-              </button>
-            )}
-
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-[#18181b] bg-[#111111] px-2.5 text-xs font-bold text-white hover:bg-[#c8102e] hover:border-[#c8102e] transition"
-            >
-              <span className="hidden sm:inline">Cổng SV</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
-
-            {userEmail && (
-              <span
-                title={userEmail}
-                className="hidden lg:inline-block max-w-[150px] truncate border-l border-[#d4d0c8] pl-2.5 font-mono text-[11px] font-semibold text-[#52525b]"
-              >
-                {userEmail}
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Đăng xuất tài khoản"
-              className="inline-flex h-8 items-center gap-1 rounded-[2px] border border-[#d4d0c8] bg-white px-2.5 text-xs font-bold text-[#c8102e] hover:border-[#c8102e] hover:bg-red-50 transition"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Thoát</span>
-            </button>
-          </div>
+      {/* ── OBSIDIAN SIDEBAR ── */}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex h-dvh w-72 shrink-0 flex-col bg-[#111114] text-white transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        {/* Brand */}
+        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-4">
+          <Link href="/admin/dashboard" className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#c8102e] text-white shadow-lg shadow-red-900/50">
+              <GraduationCap className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-lg font-extrabold tracking-tight text-white leading-tight">KTX HANU</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-white/45">Quản trị Nội trú</p>
+            </div>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="rounded-xl p-2 text-white/50 hover:bg-white/10 hover:text-white lg:hidden"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        {/* Mobile / Tablet Dropdown Nav */}
-        {mobileMenuOpen && (
-          <nav className="border-t border-[#18181b] bg-white px-4 py-3 xl:hidden">
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {NAV_ITEMS.map(item => {
+        {/* Grouped Navigation */}
+        <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3.5 py-4">
+          {NAV_GROUPS.map(group => (
+            <div key={group.title} className="space-y-1.5">
+              <p className="px-3 text-xs font-extrabold uppercase tracking-wider text-white/35">
+                {group.title}
+              </p>
+              {group.items.map(item => {
                 const Icon = item.icon;
                 const active = pathname.startsWith(item.href);
                 const showBadge = "showPending" in item && item.showPending && pendingCount > 0;
@@ -213,44 +160,113 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={() => setSidebarOpen(false)}
                     className={cn(
-                      "flex items-center justify-between gap-2 rounded-[2px] border px-3 py-2 text-xs font-bold",
+                      "group flex items-center gap-3 rounded-2xl px-3.5 py-3 text-[15px] transition-all",
                       active
-                        ? "border-[#c8102e] bg-[#c8102e] text-white"
-                        : "border-[#d4d0c8] bg-[#f5f2eb] text-[#111111]"
+                        ? "bg-[#c8102e] text-white font-extrabold shadow-lg shadow-red-950/50"
+                        : "text-white/65 hover:bg-white/8 hover:text-white font-semibold"
                     )}
                   >
-                    <span className="inline-flex items-center gap-1.5">
-                      <Icon className="h-3.5 w-3.5" />
-                      {item.label}
-                    </span>
+                    <Icon
+                      className={cn(
+                        "h-5 w-5 shrink-0",
+                        active ? "text-white" : "text-white/45 group-hover:text-white"
+                      )}
+                    />
+                    <span className="flex-1">{item.label}</span>
                     {showBadge && (
                       <span
                         className={cn(
-                          "rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums",
+                          "rounded-full px-2.5 py-0.5 font-mono text-xs font-extrabold tabular-nums",
                           active ? "bg-white text-[#c8102e]" : "bg-[#c8102e] text-white"
                         )}
                       >
                         {pendingCount}
                       </span>
                     )}
+                    {active && !showBadge && <ChevronRight className="h-4 w-4 text-white/70" />}
                   </Link>
                 );
               })}
             </div>
-          </nav>
-        )}
-      </header>
+          ))}
+        </nav>
 
-      {sessionWarning && (
-        <div className="border-b border-[#18181b] bg-amber-100 px-6 py-2 text-xs font-bold text-amber-950">
-          Phiên đăng nhập sắp hết hạn. Vui lòng lưu công việc đang thực hiện.
+        {/* User Profile + Logout */}
+        <div className="shrink-0 border-t border-white/10 p-3.5 space-y-2">
+          {userEmail && (
+            <div className="flex items-center gap-3 rounded-2xl bg-white/6 px-3.5 py-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#c8102e] text-sm font-extrabold text-white">
+                {userInitial}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-wider text-white/45">Quản trị viên</p>
+                <p className="truncate text-sm font-semibold text-white/90" title={userEmail}>
+                  {userEmail}
+                </p>
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold text-red-400 transition hover:bg-red-500/15 hover:text-red-300"
+          >
+            <LogOut className="h-4 w-4" />
+            Đăng xuất tài khoản
+          </button>
         </div>
-      )}
+      </aside>
 
-      {/* ── FULL-WIDTH WORKSPACE ── */}
-      <main className="mx-auto w-full max-w-[1680px] flex-1 px-4 py-5 sm:px-6">{children}</main>
+      {/* ── MAIN WORKSPACE ── */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Topbar */}
+        <header className="sticky top-0 z-30 glass-bar flex min-h-[68px] items-center justify-between gap-4 px-4 py-3 lg:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-900 hover:bg-slate-100 lg:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="flex items-center gap-2 text-[15px]">
+              <span className="hidden font-semibold text-slate-400 sm:inline">HANU Admin</span>
+              <ChevronRight className="hidden h-4 w-4 text-slate-300 sm:inline" />
+              <span className="font-extrabold text-slate-900">{currentNav?.label ?? "Tổng quan"}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {pendingCount > 0 && (
+              <Link
+                href="/admin/registrations"
+                className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2 text-sm font-extrabold text-[#c8102e] hover:bg-red-100 transition"
+              >
+                <span className="h-2 w-2 rounded-full bg-[#c8102e] animate-pulse" />
+                {pendingCount} đơn chờ duyệt
+              </Link>
+            )}
+            <Link
+              href="/"
+              target="_blank"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#111114] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#c8102e]"
+            >
+              <span>Cổng Sinh viên</span>
+              <ExternalLink className="h-4 w-4" />
+            </Link>
+          </div>
+        </header>
+
+        {sessionWarning && (
+          <div className="border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-sm font-bold text-amber-800">
+            ⚠️ Phiên đăng nhập sắp hết hạn. Vui lòng lưu công việc đang thực hiện.
+          </div>
+        )}
+
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
     </div>
   );
 }

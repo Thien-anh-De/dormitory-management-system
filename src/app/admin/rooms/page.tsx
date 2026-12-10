@@ -1,13 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
   ChevronDown,
   ChevronRight,
-  Grid2x2,
-  LayoutGrid,
   Lock,
   Pencil,
   Plus,
@@ -21,13 +19,23 @@ import {
 import type { Amenity, Building, PublicRoom } from "@/lib/types";
 import { BulkRoomGeneratorModal } from "@/components/admin/BulkRoomGeneratorModal";
 import { RoomDetailDrawer } from "@/components/admin/RoomDetailDrawer";
+import {
+  AdminTelemetryStrip,
+  type AdminDensityMode,
+  type AdminStatusFilter,
+} from "@/components/admin/AdminTelemetryStrip";
+import {
+  RoomContextMenu,
+  type ContextMenuState,
+} from "@/components/admin/RoomContextMenu";
+import { AdminCommandPalette } from "@/components/admin/AdminCommandPalette";
 import { AmenityIcon } from "@/components/shared/AmenityIcon";
-import { formatBuildingName } from "@/lib/formatters";
+import { formatBuildingName, getRoomVisualStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 export default function AdminRoomsPage() {
   const [tab, setTab] = useState<"GRID" | "MASTER">("GRID");
-  const [viewMode, setViewMode] = useState<"CARDS" | "COMPACT">("CARDS");
+  const [viewMode, setViewMode] = useState<AdminDensityMode>("DETAIL");
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [amenities, setAmenities] = useState<Amenity[]>([]);
   const [rooms, setRooms] = useState<PublicRoom[]>([]);
@@ -35,9 +43,21 @@ export default function AdminRoomsPage() {
 
   const [search, setSearch] = useState("");
   const [buildingFilter, setBuildingFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "AVAILABLE" | "FULL" | "OVER" | "LOCKED">("ALL");
+  const [statusFilter, setStatusFilter] = useState<AdminStatusFilter>("ALL");
   const [collapsedFloors, setCollapsedFloors] = useState<Set<string>>(new Set());
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [lastSelectedId, setLastSelectedId] = useState<string | null>(null);
+
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [dragBox, setDragBox] = useState<{
+    startX: number;
+    startY: number;
+    curX: number;
+    curY: number;
+    active: boolean;
+  } | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
 
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [modalBuildingId, setModalBuildingId] = useState<string | undefined>(undefined);
@@ -152,18 +172,98 @@ export default function AdminRoomsPage() {
       .map(b => ({
         building: b,
         floors: Array.from(byB.get(b.id)!.entries())
-          .sort(([f1], [f2]) => f1 - f2)
+          // Architectural elevation: highest floor on top, lowest at bottom
+          .sort(([f1], [f2]) => f2 - f1)
           .map(([floor, list]) => ({ floor, rooms: list })),
       }));
   }, [buildings, filteredRooms]);
 
-  function toggleRoomSelect(id: string) {
+  const visibleRoomOrder = useMemo(
+    () => grouped.flatMap(g => g.floors.flatMap(f => f.rooms.map(r => r.id))),
+    [grouped]
+  );
+
+  // Ctrl+K / Cmd+K Command Palette shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen(prev => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Marquee Drag-to-Select handlers
+  useEffect(() => {
+    if (!dragBox) return;
+
+    const onMouseMove = (e: MouseEvent) => {
+      const dx = Math.abs(e.clientX - dragBox.startX);
+      const dy = Math.abs(e.clientY - dragBox.startY);
+      const active = dragBox.active || dx > 6 || dy > 6;
+
+      setDragBox(prev => (prev ? { ...prev, curX: e.clientX, curY: e.clientY, active } : null));
+
+      if (active && canvasRef.current) {
+        const left = Math.min(dragBox.startX, e.clientX);
+        const right = Math.max(dragBox.startX, e.clientX);
+        const top = Math.min(dragBox.startY, e.clientY);
+        const bottom = Math.max(dragBox.startY, e.clientY);
+
+        const nextSelected = new Set<string>();
+        const nodes = canvasRef.current.querySelectorAll<HTMLElement>("[data-room-id]");
+        nodes.forEach(node => {
+          const rect = node.getBoundingClientRect();
+          const intersects =
+            rect.left <= right &&
+            rect.right >= left &&
+            rect.top <= bottom &&
+            rect.bottom >= top;
+          if (intersects && node.dataset.roomId) {
+            nextSelected.add(node.dataset.roomId);
+          }
+        });
+        setSelectedIds(nextSelected);
+      }
+    };
+
+    const onMouseUp = () => {
+      setDragBox(null);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [dragBox]);
+
+  function toggleRoomSelect(id: string, shiftKey = false) {
+    if (shiftKey && lastSelectedId) {
+      const startIdx = visibleRoomOrder.indexOf(lastSelectedId);
+      const endIdx = visibleRoomOrder.indexOf(id);
+      if (startIdx !== -1 && endIdx !== -1) {
+        const [lo, hi] = startIdx < endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+        setSelectedIds(prev => {
+          const next = new Set(prev);
+          for (let i = lo; i <= hi; i++) next.add(visibleRoomOrder[i]);
+          return next;
+        });
+        setLastSelectedId(id);
+        return;
+      }
+    }
+
     setSelectedIds(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+    setLastSelectedId(id);
   }
 
   function selectRoomGroup(list: PublicRoom[]) {
@@ -178,18 +278,22 @@ export default function AdminRoomsPage() {
     });
   }
 
-  async function runBulkPatch(payload: Record<string, unknown>) {
-    if (selectedIds.size === 0) return;
+  async function runBulkPatchForIds(ids: string[], payload: Record<string, unknown>) {
+    if (ids.length === 0) return;
     await fetch("/api/admin/rooms", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        room_ids: Array.from(selectedIds),
+        room_ids: ids,
         ...payload,
       }),
     });
     setSelectedIds(new Set());
     await loadData();
+  }
+
+  async function runBulkPatch(payload: Record<string, unknown>) {
+    await runBulkPatchForIds(Array.from(selectedIds), payload);
   }
 
   async function confirmToggleBuildingLock() {
@@ -334,45 +438,19 @@ export default function AdminRoomsPage() {
 
       {tab === "GRID" ? (
         <>
-          {/* 5-Tile Clean KPI Filter Cards */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            {[
-              { key: "ALL", label: "Tổng số phòng", count: roomCounts.total, dot: "bg-slate-900" },
-              { key: "AVAILABLE", label: "Còn trống", count: roomCounts.available, dot: "bg-emerald-500" },
-              { key: "FULL", label: "Đã đầy", count: roomCounts.full, dot: "bg-[#c8102e]" },
-              { key: "OVER", label: "Vượt sức chứa", count: roomCounts.over, dot: "bg-amber-500" },
-              { key: "LOCKED", label: "Khóa / Bảo trì", count: roomCounts.locked, dot: "bg-slate-400" },
-            ].map(item => {
-              const active = statusFilter === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setStatusFilter(item.key as typeof statusFilter)}
-                  className={cn(
-                    "rounded-2xl border bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm",
-                    active
-                      ? "border-[#c8102e] ring-2 ring-[#c8102e]/15 bg-red-50/20 shadow-xs"
-                      : "border-slate-200 hover:border-slate-300"
-                  )}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 rounded-full shrink-0", item.dot)} />
-                    <p className={cn("text-sm font-bold", active ? "text-[#c8102e]" : "text-slate-600")}>
-                      {item.label}
-                    </p>
-                  </div>
-                  <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-slate-900">
-                    {item.count}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
+          {/* Single-Line Telemetry Strip + Density Zoom */}
+          <AdminTelemetryStrip
+            counts={roomCounts}
+            statusFilter={statusFilter}
+            onStatusChange={setStatusFilter}
+            density={viewMode}
+            onDensityChange={setViewMode}
+            onOpenCommandPalette={() => setCommandOpen(true)}
+          />
 
-          {/* Search, Building Select & View Mode Bar */}
-          <div className="bento-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5 sm:p-4">
-            <div className="flex flex-wrap items-center gap-3">
+          {/* Compact Search & Building Filter Bar */}
+          <div className="bento-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 sm:px-4">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
@@ -380,14 +458,14 @@ export default function AdminRoomsPage() {
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Tìm mã phòng..."
-                  className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                  className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <select
                 value={buildingFilter}
                 onChange={e => setBuildingFilter(e.target.value)}
-                className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[15px] font-semibold text-slate-900 focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-900 focus:border-[#c8102e] focus:bg-white focus:outline-none"
               >
                 <option value="ALL">Tất cả tòa nhà</option>
                 {buildings.map(b => (
@@ -397,28 +475,9 @@ export default function AdminRoomsPage() {
                 ))}
               </select>
 
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("CARDS")}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold transition",
-                    viewMode === "CARDS" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
-                  )}
-                >
-                  <LayoutGrid className="h-4 w-4" /> Chi tiết
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("COMPACT")}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold transition",
-                    viewMode === "COMPACT" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
-                  )}
-                >
-                  <Grid2x2 className="h-4 w-4" /> Ma trận 300P
-                </button>
-              </div>
+              <span className="hidden xl:inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-500">
+                Kéo chuột chọn vùng · Shift+Click chọn dải · Chuột phải thao tác nhanh
+              </span>
             </div>
 
             <div className="flex items-center gap-3 text-sm font-semibold text-slate-500">
@@ -442,7 +501,7 @@ export default function AdminRoomsPage() {
             </div>
           </div>
 
-          {/* 300 Rooms Grid */}
+          {/* 300 Rooms Spatial Canvas */}
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
               {Array.from({ length: 12 }).map((_, i) => (
@@ -456,7 +515,22 @@ export default function AdminRoomsPage() {
                 : "Không có phòng phù hợp điều kiện lọc."}
             </div>
           ) : (
-            <div className="space-y-6">
+            <div
+              ref={canvasRef}
+              onMouseDown={e => {
+                if (e.button !== 0) return;
+                const target = e.target as HTMLElement;
+                if (target.closest("button, input, select, a, label")) return;
+                setDragBox({
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  curX: e.clientX,
+                  curY: e.clientY,
+                  active: false,
+                });
+              }}
+              className="space-y-6 select-none"
+            >
               {grouped.map(({ building, floors }) => {
                 const buildingRooms = floors.flatMap(f => f.rooms);
                 return (
@@ -555,16 +629,17 @@ export default function AdminRoomsPage() {
                           {!collapsed && (
                             <div
                               className={cn(
-                                "grid gap-3",
-                                viewMode === "COMPACT"
+                                "grid gap-2.5",
+                                viewMode === "OVERVIEW"
                                   ? "grid-cols-3 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10"
                                   : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
                               )}
                             >
                               {fRooms.map(r => {
-                                const isLocked = building.is_locked || r.is_locked || r.capacity === 0;
-                                const isOver = r.current_count > r.capacity && r.capacity > 0;
-                                const isFull = r.capacity > 0 && r.current_count === r.capacity;
+                                const status = getRoomVisualStatus(r, building.is_locked);
+                                const isLocked = status === "LOCKED";
+                                const isOver = status === "OVER";
+                                const isFull = status === "FULL";
                                 const checked = selectedIds.has(r.id);
                                 const pct = r.capacity > 0 ? Math.min(100, Math.round((r.current_count / r.capacity) * 100)) : 0;
 
@@ -587,8 +662,30 @@ export default function AdminRoomsPage() {
                                 return (
                                   <div
                                     key={r.id}
+                                    data-room-id={r.id}
+                                    onClick={e => {
+                                      if (e.shiftKey) {
+                                        e.preventDefault();
+                                        toggleRoomSelect(r.id, true);
+                                      } else {
+                                        setDrawerRoom(r);
+                                      }
+                                    }}
+                                    onContextMenu={e => {
+                                      e.preventDefault();
+                                      const targetIds = selectedIds.has(r.id)
+                                        ? Array.from(selectedIds)
+                                        : [r.id];
+                                      setContextMenu({
+                                        x: e.clientX,
+                                        y: e.clientY,
+                                        room: r,
+                                        targetIds,
+                                        floorRooms: fRooms,
+                                      });
+                                    }}
                                     className={cn(
-                                      "relative rounded-2xl border bg-white p-3.5 transition-all cursor-pointer hover:-translate-y-0.5 hover:shadow-sm",
+                                      "relative rounded-xl border bg-white p-3 transition-all cursor-pointer hover:-translate-y-0.5 hover:shadow-sm",
                                       checked
                                         ? "border-[#c8102e] ring-2 ring-[#c8102e]/20 bg-red-50/15"
                                         : isLocked
@@ -596,33 +693,33 @@ export default function AdminRoomsPage() {
                                         : "border-slate-200 hover:border-slate-300"
                                     )}
                                   >
-                                    <div className="flex items-center justify-between gap-1.5">
-                                      <button
-                                        type="button"
-                                        onClick={() => setDrawerRoom(r)}
-                                        className="inline-flex items-center gap-1.5 font-mono text-[15px] font-extrabold text-slate-900 hover:text-[#c8102e]"
-                                      >
+                                    <div className="flex items-center justify-between gap-1">
+                                      <span className="inline-flex items-center gap-1.5 font-mono text-sm font-extrabold text-slate-900">
                                         <span className={cn("h-2 w-2 rounded-full shrink-0", statusDot)} />
                                         {r.room_code}
-                                      </button>
+                                      </span>
                                       <input
                                         type="checkbox"
                                         checked={checked}
-                                        onChange={() => toggleRoomSelect(r.id)}
+                                        onClick={e => e.stopPropagation()}
+                                        onChange={e => {
+                                          const native = e.nativeEvent as MouseEvent;
+                                          toggleRoomSelect(r.id, Boolean(native.shiftKey));
+                                        }}
                                         aria-label={`Chọn phòng ${r.room_code}`}
                                         className="h-4 w-4 rounded border-slate-300 accent-[#c8102e] cursor-pointer"
                                       />
                                     </div>
 
-                                    {viewMode === "CARDS" ? (
-                                      <div onClick={() => setDrawerRoom(r)} className="mt-2.5 space-y-2">
-                                        <div className="flex items-center justify-between text-sm font-bold text-slate-700">
+                                    {viewMode === "DETAIL" ? (
+                                      <div className="mt-2.5 space-y-2">
+                                        <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-700">
                                           <span className="tabular-nums">
                                             {r.current_count}/{r.capacity} chỗ
                                           </span>
                                           <span
                                             className={cn(
-                                              "rounded-md px-2 py-0.5 text-xs font-bold",
+                                              "rounded-md px-2 py-0.5 text-[11px] font-bold",
                                               r.gender_type === "MALE"
                                                 ? "bg-sky-50 text-sky-700"
                                                 : r.gender_type === "FEMALE"
@@ -641,7 +738,7 @@ export default function AdminRoomsPage() {
                                         </div>
                                       </div>
                                     ) : (
-                                      <div onClick={() => setDrawerRoom(r)} className="mt-1.5 flex items-center justify-between text-xs font-bold text-slate-600 tabular-nums">
+                                      <div className="mt-1.5 flex items-center justify-between text-xs font-bold text-slate-600 tabular-nums">
                                         <span>{r.current_count}/{r.capacity}</span>
                                         <span>{r.gender_type === "MALE" ? "Nam" : r.gender_type === "FEMALE" ? "Nữ" : "—"}</span>
                                       </div>
@@ -1054,6 +1151,44 @@ export default function AdminRoomsPage() {
           onUpdated={loadData}
         />
       )}
+
+      {dragBox?.active && (
+        <div
+          style={{
+            left: Math.min(dragBox.startX, dragBox.curX),
+            top: Math.min(dragBox.startY, dragBox.curY),
+            width: Math.abs(dragBox.curX - dragBox.startX),
+            height: Math.abs(dragBox.curY - dragBox.startY),
+          }}
+          className="pointer-events-none fixed z-40 rounded-lg border border-[#c8102e] bg-[#c8102e]/10"
+        >
+          <span className="absolute -top-6 left-0 rounded-md bg-[#c8102e] px-2 py-0.5 text-[11px] font-extrabold text-white shadow-sm tabular-nums whitespace-nowrap">
+            Đang chọn {selectedIds.size} phòng
+          </span>
+        </div>
+      )}
+
+      <RoomContextMenu
+        state={contextMenu}
+        onClose={() => setContextMenu(null)}
+        onInspect={room => setDrawerRoom(room)}
+        onBulkPatch={runBulkPatchForIds}
+        onSelectFloor={selectRoomGroup}
+      />
+
+      <AdminCommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        rooms={rooms}
+        buildings={buildings}
+        onSelectRoom={room => setDrawerRoom(room)}
+        onFilterBuilding={bId => setBuildingFilter(bId)}
+        onFilterStatus={st => setStatusFilter(st)}
+        onOpenBulkCreate={() => {
+          setModalBuildingId(undefined);
+          setShowBulkModal(true);
+        }}
+      />
 
       {pendingLockBuilding && (
         <div

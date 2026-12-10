@@ -102,26 +102,28 @@ export function RoomDetailDrawer({ room, amenities, onClose, onUpdated }: RoomDe
   }
 
   const inputClass =
-    "min-h-[46px] w-full rounded-2xl border-2 border-stone-200 bg-[#f6f5f2] px-3.5 text-base font-medium focus:border-[#c8102e] focus:bg-white focus:outline-none";
+    "min-h-[42px] w-full rounded-[2px] border border-[#18181b] bg-[#f5f2eb] px-3 text-sm font-semibold text-[#111111] focus:border-[#c8102e] focus:bg-white focus:outline-none";
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs">
-      <div className="animate-slide-right flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-        {/* Obsidian Header */}
-        <div className="obsidian-mesh flex items-center justify-between px-6 py-5 text-white">
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#111111]/60">
+      <div className="animate-slide-right flex h-full w-full max-w-lg flex-col border-l-2 border-[#18181b] bg-white">
+        {/* Swiss Editorial Header */}
+        <div className="flex items-center justify-between border-b border-[#18181b] bg-[#111111] px-6 py-4 text-white">
           <div>
-            <span className="rounded-full bg-[#c8102e] px-2.5 py-0.5 text-xs font-extrabold uppercase">
-              Tầng {room.floor}
+            <span className="inline-block bg-[#c8102e] px-2 py-0.5 font-mono text-[11px] font-extrabold uppercase tracking-wider">
+              F{String(room.floor).padStart(2, "0")}
             </span>
-            <h2 className="mt-1.5 font-mono text-2xl font-extrabold">Phòng {room.room_code}</h2>
-            <p className="text-sm text-white/75">
+            <h2 className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums">
+              Phòng {room.room_code}
+            </h2>
+            <p className="text-xs text-white/75 font-mono tabular-nums">
               Sĩ số hiện tại: <strong className="text-white">{room.current_count}/{room.capacity} chỗ</strong>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-white/10 p-2 text-white/75 hover:bg-white/20 hover:text-white"
+            className="border border-white/25 bg-white/10 p-2 text-white hover:bg-[#c8102e] hover:border-[#c8102e]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -165,13 +167,13 @@ export function RoomDetailDrawer({ room, amenities, onClose, onUpdated }: RoomDe
             </select>
           </div>
 
-          <label className="flex min-h-[50px] cursor-pointer items-center justify-between rounded-2xl border-2 border-stone-200 bg-[#f6f5f2] px-4 py-3 text-[15px] font-bold text-[#111114]">
+          <label className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-[2px] border border-[#18181b] bg-[#f5f2eb] px-3.5 py-2.5 text-sm font-bold text-[#111111]">
             <span>Khóa đăng ký phòng này</span>
             <input
               type="checkbox"
               checked={isLocked}
               onChange={e => setIsLocked(e.target.checked)}
-              className="h-5 w-5 rounded accent-[#c8102e]"
+              className="h-4 w-4 accent-[#c8102e]"
             />
           </label>
 

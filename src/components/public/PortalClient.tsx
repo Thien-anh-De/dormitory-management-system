@@ -233,53 +233,51 @@ export function PortalClient() {
 
   if (loading) {
     return (
-      <div className="space-y-4 pb-20">
-        <div className="skeleton h-28 rounded-2xl" />
-        <div className="skeleton h-20 rounded-2xl" />
+      <div className="space-y-4 pb-16">
+        <div className="skeleton h-28 border border-[#d4d0c8]" />
+        <div className="skeleton h-16 border border-[#d4d0c8]" />
         <div className="grid gap-5 lg:grid-cols-12">
-          <div className="skeleton h-96 rounded-2xl lg:col-span-8" />
-          <div className="skeleton h-96 rounded-2xl lg:col-span-4" />
+          <div className="skeleton h-96 border border-[#d4d0c8] lg:col-span-8" />
+          <div className="skeleton h-96 border border-[#d4d0c8] lg:col-span-4" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 pb-24">
-      {/* ── EDITORIAL COMPACT HEADER ── */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2">
+    <div className="space-y-5 pb-12">
+      {/* ── SWISS EDITORIAL MASTHEAD GRID ── */}
+      <section className="border border-[#18181b] bg-white">
+        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#18181b]">
+          {/* Left Editorial Title */}
+          <div className="p-4 sm:p-5 lg:col-span-8 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-[#c8102e] uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8102e] bg-red-50 px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.12em] text-[#c8102e] uppercase">
                 <Sparkles className="h-3 w-3" />
                 {data?.active_wave?.name ?? "Chưa mở đợt"}
               </span>
               {portalStatus.isOpen ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse" />
                   Đang mở tiếp nhận đơn
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-700 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-900">
                   <ShieldOff className="h-3 w-3" />
                   Cổng chưa mở
                 </span>
               )}
 
               {data?.fetched_at && (
-                <span className="inline-flex items-center gap-2 text-xs text-slate-500">
-                  <span>
-                    Đồng bộ{" "}
-                    <strong className="font-mono text-slate-800 tabular-nums">
-                      {formatTimeHHMMSS(data.fetched_at)}
-                    </strong>
+                <span className="ml-auto inline-flex items-center gap-2 font-mono text-xs text-[#52525b]">
+                  <span className="tabular-nums">
+                    ĐỒNG BỘ <strong className="text-[#111111]">{formatTimeHHMMSS(data.fetched_at)}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={handleManualRefresh}
                     disabled={refreshCooldown > 0}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition"
+                    className="inline-flex items-center gap-1 rounded-[2px] border border-[#18181b] bg-[#f5f2eb] px-2 py-0.5 text-[11px] font-bold text-[#111111] hover:bg-[#111111] hover:text-white disabled:opacity-50 transition"
                   >
                     <RefreshCw className={cn("h-3 w-3", refreshCooldown > 0 && "animate-spin")} />
                     {refreshCooldown > 0 ? `${refreshCooldown}s` : "Làm mới"}
@@ -288,79 +286,83 @@ export function PortalClient() {
               )}
             </div>
 
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-                Chọn Không Gian Nội Trú ·{" "}
-                <span className="text-[#c8102e]">Ký Túc Xá HANU</span>
-              </h1>
-              <p className="mt-0.5 text-sm text-slate-500">
-                Xem mặt cắt tầng & sơ đồ giường trực tiếp, chọn phòng phù hợp và đăng ký trong 30 giây.
-              </p>
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
+              Chọn Không Gian Nội Trú{" "}
+              <span className="text-[#c8102e]">Ký Túc Xá HANU</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-[#52525b]">
+              Sơ đồ mặt cắt tầng & giường trống trực tiếp. Bấm vào ô phòng để soi chi tiết và đăng ký trực tuyến.
+            </p>
           </div>
 
-          {/* Compact Availability Meter */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {/* Right Availability Index */}
+          <div className="lg:col-span-4 flex flex-col justify-between bg-[#f5f2eb]">
             <button
               type="button"
               onClick={() => setOnlyAvailable(v => !v)}
               className={cn(
-                "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition",
+                "flex-1 p-4 sm:p-5 text-left transition-colors",
                 onlyAvailable
-                  ? "border-[#c8102e] bg-[#c8102e] text-white shadow-xs"
-                  : "border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-300"
+                  ? "bg-[#c8102e] text-white"
+                  : "bg-[#f5f2eb] text-[#111111] hover:bg-[#ebe7de]"
               )}
             >
-              <div>
-                <p className={cn("text-[11px] font-bold uppercase tracking-wider", onlyAvailable ? "text-red-100" : "text-slate-500")}>
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={cn(
+                    "text-[11px] font-bold uppercase tracking-[0.14em]",
+                    onlyAvailable ? "text-red-100" : "text-[#52525b]"
+                  )}
+                >
                   Giường trống toàn KTX
-                </p>
-                <p className="font-mono text-xl font-extrabold tabular-nums leading-tight">
-                  {stats.freeBeds}
-                  <span className={cn("text-xs font-semibold ml-1", onlyAvailable ? "text-red-100" : "text-slate-500")}>
-                    / {stats.totalBeds} ({stats.availableRooms} phòng)
-                  </span>
-                </p>
+                </span>
+                <span
+                  className={cn(
+                    "rounded-[2px] border px-2 py-0.5 text-[10px] font-extrabold uppercase",
+                    onlyAvailable
+                      ? "border-white/40 bg-black/20 text-white"
+                      : "border-[#18181b] bg-white text-[#111111]"
+                  )}
+                >
+                  {onlyAvailable ? "Đang lọc trống ✓" : "Bấm lọc trống"}
+                </span>
               </div>
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-bold",
-                  onlyAvailable ? "bg-white/20 text-white" : "bg-white border border-slate-200 text-slate-600"
-                )}
-              >
-                {onlyAvailable ? "Đang lọc ✓" : "Lọc trống"}
-              </span>
+              <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums leading-none">
+                {stats.freeBeds}
+                <span className={cn("ml-1.5 text-xs font-semibold", onlyAvailable ? "text-red-100" : "text-[#52525b]")}>
+                  / {stats.totalBeds} giường ({stats.availableRooms} phòng)
+                </span>
+              </p>
             </button>
 
-            <div className="hidden sm:flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs tabular-nums">
-              <div>
-                <p className="font-semibold text-slate-400">Tổng phòng</p>
-                <p className="font-mono text-base font-extrabold text-slate-900">{stats.total}</p>
+            <div className="grid grid-cols-2 divide-x divide-[#18181b] border-t border-[#18181b] bg-white text-xs font-mono tabular-nums">
+              <div className="px-4 py-2 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#52525b]">Tổng phòng</span>
+                <strong className="text-sm font-extrabold text-[#111111]">{stats.total}</strong>
               </div>
-              <div className="h-6 w-px bg-slate-200" />
-              <div>
-                <p className="font-semibold text-slate-400">Đã đầy</p>
-                <p className="font-mono text-base font-extrabold text-slate-700">{stats.fullRooms}</p>
+              <div className="px-4 py-2 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#52525b]">Đã đầy</span>
+                <strong className="text-sm font-extrabold text-[#c8102e]">{stats.fullRooms}</strong>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Countdown / Closed Banner */}
+        {/* Countdown / Closed Strip */}
         {!portalStatus.isOpen && (
-          <div className="mt-3 flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
-              <Clock className="h-4 w-4 shrink-0 text-amber-600" />
+          <div className="flex flex-col gap-2 border-t border-[#18181b] bg-amber-50 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-950">
+              <Clock className="h-4 w-4 shrink-0 text-amber-700" />
               <span>{portalStatus.reason}</span>
             </div>
             {portalStatus.countdownParts && (
               <div className="flex items-center gap-1.5 font-mono text-xs font-extrabold tabular-nums">
                 {portalStatus.countdownParts.days > 0 && (
-                  <span className="rounded-lg bg-white border border-amber-200 px-2 py-1 text-amber-900">
+                  <span className="border border-[#18181b] bg-white px-2 py-0.5 text-[#111111]">
                     {portalStatus.countdownParts.days}d
                   </span>
                 )}
-                <span className="rounded-lg bg-[#c8102e] px-2 py-1 text-white">
+                <span className="bg-[#c8102e] px-2 py-0.5 text-white">
                   {portalStatus.countdownParts.hrs}:{portalStatus.countdownParts.mins}:{portalStatus.countdownParts.secs}
                 </span>
               </div>
@@ -368,34 +370,34 @@ export function PortalClient() {
           </div>
         )}
 
-        {/* Slim Announcement */}
+        {/* Announcement Strip */}
         {data?.system_config.announcement && (
-          <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs sm:text-sm text-slate-700">
-            <Megaphone className="h-4 w-4 shrink-0 text-[#c8102e]" />
-            <p className="line-clamp-2 font-medium">{data.system_config.announcement}</p>
+          <div className="flex items-center gap-2.5 border-t border-[#18181b] bg-[#f5f2eb] px-4 py-2 text-xs font-semibold text-[#111111]">
+            <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#c8102e]" />
+            <p className="line-clamp-2">{data.system_config.announcement}</p>
           </div>
         )}
       </section>
 
       {toastMsg && (
-        <div className="animate-shake flex items-center gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-bold text-[#c8102e]">
+        <div className="animate-shake flex items-center gap-3 border border-[#c8102e] bg-red-50 px-4 py-3 text-xs font-bold text-[#c8102e]">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {toastMsg}
         </div>
       )}
 
-      {/* ── SLIM X-RAY LENS BAR ── */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+      {/* ── RULED X-RAY LENS BAR ── */}
+      <section className="border border-[#18181b] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d4d0c8] px-4 py-2.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setSelectedBuilding("ALL")}
               className={cn(
-                "shrink-0 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold transition tabular-nums",
+                "shrink-0 rounded-[2px] border px-3 py-1 text-xs font-bold transition tabular-nums",
                 selectedBuilding === "ALL"
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  ? "border-[#18181b] bg-[#111111] text-white"
+                  : "border-[#d4d0c8] bg-[#f5f2eb] text-[#111111] hover:border-[#18181b]"
               )}
             >
               Tất cả tòa ({data?.rooms.length ?? 0})
@@ -406,70 +408,71 @@ export function PortalClient() {
                 type="button"
                 onClick={() => setSelectedBuilding(b.id)}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold transition",
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border px-3 py-1 text-xs font-bold transition",
                   selectedBuilding === b.id
-                    ? "bg-[#c8102e] text-white shadow-xs"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    ? "border-[#c8102e] bg-[#c8102e] text-white"
+                    : "border-[#d4d0c8] bg-[#f5f2eb] text-[#111111] hover:border-[#18181b]"
                 )}
               >
                 <Building2 className="h-3.5 w-3.5" />
                 {formatBuildingName(b.name)}
-                <span className={cn("font-mono text-[11px]", selectedBuilding === b.id ? "text-red-100" : "text-slate-400")}>
+                <span className={cn("font-mono text-[10px]", selectedBuilding === b.id ? "text-red-100" : "text-[#52525b]")}>
                   {b.code}
                 </span>
               </button>
             ))}
           </div>
 
-          <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
+          <span className="font-mono text-xs font-bold text-[#52525b] tabular-nums shrink-0">
             {hasXRayFilters ? (
               <>
-                X-Ray khớp <strong className="text-[#c8102e]">{matchedRoomIds.size}</strong> / {visibleRooms.length} phòng
+                X-RAY KHỚP <strong className="text-[#c8102e]">{matchedRoomIds.size}</strong>/{visibleRooms.length}
               </>
             ) : (
               <>
-                <strong className="text-slate-900">{visibleRooms.length}</strong> phòng
+                <strong className="text-[#111111]">{visibleRooms.length}</strong> PHÒNG
               </>
             )}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[180px] flex-1 sm:max-w-[240px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+          <div className="relative min-w-[180px] flex-1 sm:max-w-[230px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#52525b]" />
             <input
               value={searchRoom}
               onChange={e => setSearchRoom(e.target.value)}
               placeholder="Tìm mã phòng (VD: 201D10)..."
-              className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-8 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:bg-white focus:outline-none"
+              className="min-h-[36px] w-full rounded-[2px] border border-[#18181b] bg-[#f5f2eb] pl-8 pr-7 text-xs font-semibold text-[#111111] placeholder:text-[#71717a] focus:border-[#c8102e] focus:bg-white focus:outline-none"
             />
             {searchRoom && (
               <button
                 type="button"
                 onClick={() => setSearchRoom("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-900"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[#52525b] hover:text-[#111111]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
 
-          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+          <div className="inline-flex border border-[#18181b] bg-[#f5f2eb]">
             {[
               { id: "ALL", label: "Tất cả" },
               { id: "MALE", label: "Nam" },
               { id: "FEMALE", label: "Nữ" },
               { id: "EMPTY", label: "Chưa gán" },
-            ].map(g => (
+            ].map((g, i) => (
               <button
                 key={g.id}
                 type="button"
                 onClick={() => setGenderFilter(g.id)}
                 className={cn(
-                  "rounded-lg px-2.5 py-1.5 text-xs font-bold transition",
+                  "px-2.5 py-1.5 text-xs font-bold transition",
+                  i > 0 && "border-l border-[#18181b]",
                   genderFilter === g.id
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#111111] text-white"
+                    : "text-[#52525b] hover:text-[#111111]"
                 )}
               >
                 {g.label}
@@ -481,13 +484,13 @@ export function PortalClient() {
             type="button"
             onClick={() => setOnlyAvailable(v => !v)}
             className={cn(
-              "inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 text-xs font-bold transition",
+              "inline-flex min-h-[36px] items-center gap-1.5 rounded-[2px] border px-3 text-xs font-bold transition",
               onlyAvailable
                 ? "border-[#c8102e] bg-[#c8102e] text-white"
-                : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                : "border-[#18181b] bg-white text-[#111111] hover:bg-[#f5f2eb]"
             )}
           >
-            <span>Chỉ còn chỗ</span>
+            Chỉ còn chỗ
           </button>
 
           {data?.amenities.map(a => {
@@ -498,10 +501,10 @@ export function PortalClient() {
                 type="button"
                 onClick={() => toggleAmenity(a.id)}
                 className={cn(
-                  "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition",
+                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-[2px] border px-2.5 text-xs font-bold transition",
                   on
                     ? "border-[#c8102e] bg-[#c8102e] text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                    : "border-[#d4d0c8] bg-white text-[#111111] hover:border-[#18181b]"
                 )}
               >
                 <AmenityIcon icon={a.icon} name={a.name} className="h-3.5 w-3.5 shrink-0" />
@@ -521,9 +524,9 @@ export function PortalClient() {
                 setSearchRoom("");
               }}
               title="Đặt lại bộ lọc"
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-[2px] border border-[#18181b] bg-[#f5f2eb] px-2.5 text-xs font-bold text-[#111111] hover:bg-[#111111] hover:text-white transition"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3 w-3" />
               Xóa lọc
             </button>
           )}

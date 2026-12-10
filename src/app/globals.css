@@ -5,13 +5,15 @@
   --brand-bright: #dc2626;
   --brand-dark: #991b1b;
   --brand-soft: #fef2f2;
-  --obsidian: #111114;
-  --obsidian-soft: #1c1c21;
+  --obsidian: #111111;
+  --obsidian-soft: #18181b;
   --surface: #ffffff;
-  --bg: #f8fafc;
-  --bg-muted: #f1f5f9;
-  --border-subtle: #e2e8f0;
-  --radius: 16px;
+  --bg: #f5f2eb;
+  --bg-muted: #ebe7de;
+  --rule-strong: #18181b;
+  --rule-hairline: #d4d0c8;
+  --border-subtle: #d4d0c8;
+  --radius: 2px;
 }
 
 @theme inline {
@@ -28,7 +30,7 @@ html {
 
 html, body {
   background-color: var(--bg);
-  color: #111114;
+  color: #111111;
   font-family: var(--font-sans-vn), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -68,15 +70,13 @@ textarea::placeholder {
 
 .bento-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border: 1px solid #18181b;
+  box-shadow: none;
 }
 
 .glass-bar {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(17, 17, 20, 0.08);
+  background: #f5f2eb;
+  border-bottom: 1px solid #18181b;
 }
 
 /* Ticket / Boarding Pass divider */
@@ -150,15 +150,15 @@ textarea::placeholder {
 }
 
 .blueprint-grid {
-  background-color: #f8fafc;
+  background-color: #f5f2eb;
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+    linear-gradient(to right, rgba(24, 24, 27, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.06) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background: linear-gradient(90deg, #ebe7de 25%, #ded9ce 50%, #ebe7de 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }

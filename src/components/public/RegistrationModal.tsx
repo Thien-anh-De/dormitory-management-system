@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck, Ticket, X } from "lucide-react";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { formatBuildingName } from "@/lib/formatters";
 import type { Building, DynamicField, Gender, PublicRoom } from "@/lib/types";
 
 interface RegistrationModalProps {
@@ -120,8 +121,8 @@ export function RegistrationModal({
             <h2 className="mt-2 font-mono text-2xl sm:text-3xl font-extrabold tracking-tight">
               {successData ? `Phòng ${successData.room_code}` : `Phòng ${room.room_code}`}
             </h2>
-            <p className="mt-0.5 text-sm font-medium text-white/75">
-              {building ? `${building.name} · ` : ""}Tầng {room.floor} · Còn{" "}
+            <p className="mt-0.5 text-sm font-medium text-white/75 tabular-nums">
+              {building ? `${formatBuildingName(building.name)} · ` : ""}Tầng {room.floor} · Còn{" "}
               <strong className="text-white">{Math.max(0, room.capacity - room.current_count)}/{room.capacity} chỗ</strong> ·{" "}
               <strong className="text-red-300">{new Intl.NumberFormat("vi-VN").format(room.price)} đ/tháng</strong>
             </p>
@@ -172,7 +173,7 @@ export function RegistrationModal({
                   <div>
                     <p className="text-xs font-bold uppercase text-stone-500">Tòa nhà</p>
                     <p className="mt-0.5 text-[15px] font-bold text-[#111114]">
-                      {building ? `${building.name} (${building.code})` : "—"}
+                      {building ? `${formatBuildingName(building.name)} (${building.code})` : "—"}
                     </p>
                   </div>
                 </div>

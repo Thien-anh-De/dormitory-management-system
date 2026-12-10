@@ -19,6 +19,8 @@ import {
 import type { PublicRoom, PublicRoomsPayload } from "@/lib/types";
 import { RoomCard } from "./RoomCard";
 import { RegistrationModal } from "./RegistrationModal";
+import { AmenityIcon } from "@/components/shared/AmenityIcon";
+import { formatBuildingName } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 function formatTimeHHMMSS(iso: string) {
@@ -213,9 +215,9 @@ export function PortalClient() {
   }
 
   return (
-    <div className="space-y-7 pb-28">
-      {/* ── EDITORIAL BENTO HERO ── */}
-      <section className="relative overflow-hidden rounded-3xl obsidian-mesh p-6 text-white shadow-2xl shadow-black/15 sm:p-8 lg:p-10">
+    <div className="space-y-5 pb-24">
+      {/* ── COMPACT EDITORIAL HERO ── */}
+      <section className="relative overflow-hidden rounded-2xl obsidian-mesh p-4 text-white shadow-xl shadow-slate-900/10 sm:p-5 lg:p-6">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.06]"
           style={{
@@ -225,110 +227,112 @@ export function PortalClient() {
           }}
         />
 
-        <div className="relative grid gap-8 lg:grid-cols-12 lg:items-center">
+        <div className="relative grid gap-5 lg:grid-cols-12 lg:items-center">
           {/* Narrative */}
-          <div className="space-y-4 lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-400/35 bg-[#c8102e]/25 px-3.5 py-1.5 text-xs sm:text-[13px] font-bold tracking-wide text-red-200 uppercase">
+          <div className="space-y-2.5 lg:col-span-7">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-400/35 bg-[#c8102e]/25 px-3 py-1 text-xs font-bold tracking-wide text-red-200 uppercase">
                 <Sparkles className="h-3.5 w-3.5" />
                 {data?.active_wave?.name ?? "Chưa mở đợt"}
               </span>
               {portalStatus.isOpen ? (
-                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs sm:text-[13px] font-bold text-emerald-300">
+                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                   Đang mở tiếp nhận đơn
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-3.5 py-1.5 text-xs sm:text-[13px] font-bold text-amber-200">
+                <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200">
                   <ShieldOff className="h-3.5 w-3.5" />
                   Cổng chưa mở
                 </span>
               )}
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-tight leading-[1.15] sm:text-4xl lg:text-[44px]">
-              Chọn Không Gian Nội Trú
-              <span className="block text-[#ff4d67]">Ký Túc Xá HANU</span>
+            <h1 className="text-2xl font-extrabold tracking-tight leading-tight sm:text-3xl">
+              Chọn Không Gian Nội Trú{" "}
+              <span className="text-[#ff4d67]">Ký Túc Xá HANU</span>
             </h1>
 
-            <p className="max-w-xl text-[15px] sm:text-base text-white/75 leading-relaxed">
-              Xem trực tiếp số giường trống từng phòng theo tòa nhà và tầng, chọn tiện ích phù hợp và gửi hồ sơ trực tuyến chỉ trong 30 giây.
+            <p className="max-w-xl text-sm sm:text-[15px] text-white/75 leading-relaxed">
+              Xem trực tiếp giường trống theo tòa nhà và tầng, chọn tiện ích phù hợp và gửi hồ sơ trực tuyến trong 30 giây.
             </p>
 
             {data?.fetched_at && (
-              <div className="flex flex-wrap items-center gap-3 pt-1 text-sm text-white/55">
+              <div className="flex flex-wrap items-center gap-2.5 pt-0.5 text-xs sm:text-sm text-white/60">
                 <span>
                   Đồng bộ lúc{" "}
-                  <strong className="font-mono text-white/90">{formatTimeHHMMSS(data.fetched_at)}</strong>
+                  <strong className="font-mono text-white/95 tabular-nums">
+                    {formatTimeHHMMSS(data.fetched_at)}
+                  </strong>
                 </span>
                 <button
                   type="button"
                   onClick={handleManualRefresh}
                   disabled={refreshCooldown > 0}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/8 px-3 py-1 text-xs sm:text-[13px] font-bold text-white hover:bg-white/15 disabled:opacity-50 transition"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-50 transition"
                 >
-                  <RefreshCw className={cn("h-3.5 w-3.5", refreshCooldown > 0 && "animate-spin")} />
-                  {refreshCooldown > 0 ? `Chờ ${refreshCooldown}s` : "Làm mới ngay"}
+                  <RefreshCw className={cn("h-3 w-3", refreshCooldown > 0 && "animate-spin")} />
+                  {refreshCooldown > 0 ? `Chờ ${refreshCooldown}s` : "Làm mới"}
                 </button>
               </div>
             )}
           </div>
 
-          {/* Bento Stats Panel */}
-          <div className="grid grid-cols-2 gap-3 lg:col-span-5">
+          {/* Compact Bento Stats Panel */}
+          <div className="grid grid-cols-2 gap-2.5 lg:col-span-5">
             <button
               type="button"
               onClick={() => setOnlyAvailable(v => !v)}
               className={cn(
-                "col-span-2 rounded-2xl border p-5 text-left transition-all",
+                "col-span-2 rounded-xl border p-3.5 text-left transition-all",
                 onlyAvailable
                   ? "border-red-400 bg-[#c8102e] shadow-lg shadow-red-900/40"
                   : "border-red-500/35 bg-red-600/20 hover:bg-red-600/30"
               )}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-red-200">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-red-200">
                   Giường còn trống toàn KTX
                 </span>
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold text-white">
+                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white">
                   {onlyAvailable ? "Đang lọc còn chỗ ✓" : "Bấm để lọc"}
                 </span>
               </div>
-              <div className="mt-2 flex items-baseline gap-3">
-                <span className="font-mono text-4xl sm:text-5xl font-extrabold tabular-nums text-white">
+              <div className="mt-1 flex items-baseline gap-2.5">
+                <span className="font-mono text-3xl sm:text-4xl font-extrabold tabular-nums text-white">
                   {stats.freeBeds}
                 </span>
-                <span className="text-sm sm:text-[15px] font-semibold text-white/75">
+                <span className="text-xs sm:text-sm font-semibold text-white/75 tabular-nums">
                   chỗ trống / {stats.totalBeds} giường ({stats.availableRooms} phòng)
                 </span>
               </div>
             </button>
 
-            <div className="rounded-2xl border border-white/12 bg-white/6 p-4 backdrop-blur-sm">
-              <p className="text-xs sm:text-[13px] font-semibold text-white/60">Tổng số phòng</p>
-              <p className="mt-1 font-mono text-3xl font-extrabold tabular-nums text-white">{stats.total}</p>
+            <div className="rounded-xl border border-white/12 bg-white/6 px-3.5 py-2.5 backdrop-blur-sm">
+              <p className="text-xs font-semibold text-white/60">Tổng số phòng</p>
+              <p className="mt-0.5 font-mono text-2xl font-extrabold tabular-nums text-white">{stats.total}</p>
             </div>
 
-            <div className="rounded-2xl border border-white/12 bg-white/6 p-4 backdrop-blur-sm">
-              <p className="text-xs sm:text-[13px] font-semibold text-white/60">Phòng đã đầy</p>
-              <p className="mt-1 font-mono text-3xl font-extrabold tabular-nums text-white/85">{stats.fullRooms}</p>
+            <div className="rounded-xl border border-white/12 bg-white/6 px-3.5 py-2.5 backdrop-blur-sm">
+              <p className="text-xs font-semibold text-white/60">Phòng đã đầy</p>
+              <p className="mt-0.5 font-mono text-2xl font-extrabold tabular-nums text-white/85">{stats.fullRooms}</p>
             </div>
           </div>
         </div>
 
         {/* Countdown / Closed Banner */}
         {!portalStatus.isOpen && (
-          <div className="relative mt-6 flex flex-col gap-4 rounded-2xl border border-amber-400/25 bg-white/8 p-4 sm:flex-row sm:items-center sm:justify-between backdrop-blur-md">
-            <div className="flex items-center gap-3 text-[15px] font-bold text-amber-200">
-              <Clock className="h-5 w-5 shrink-0 text-amber-300" />
+          <div className="relative mt-4 flex flex-col gap-3 rounded-xl border border-amber-400/25 bg-white/8 p-3 sm:flex-row sm:items-center sm:justify-between backdrop-blur-md">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-amber-200">
+              <Clock className="h-4 w-4 shrink-0 text-amber-300" />
               <span>{portalStatus.reason}</span>
             </div>
             {portalStatus.countdownParts && (
               <div className="flex items-center gap-2 font-mono">
                 {portalStatus.countdownParts.days > 0 && (
-                  <div className="rounded-xl bg-white/12 px-3.5 py-2 text-center">
-                    <p className="text-2xl font-extrabold leading-none">{portalStatus.countdownParts.days}</p>
-                    <p className="mt-1 text-[11px] font-semibold text-white/60">NGÀY</p>
+                  <div className="rounded-lg bg-white/12 px-3 py-1.5 text-center">
+                    <p className="text-lg font-extrabold leading-none tabular-nums">{portalStatus.countdownParts.days}</p>
+                    <p className="mt-0.5 text-[10px] font-semibold text-white/60">NGÀY</p>
                   </div>
                 )}
                 {[
@@ -336,9 +340,9 @@ export function PortalClient() {
                   { v: portalStatus.countdownParts.mins, label: "PHÚT" },
                   { v: portalStatus.countdownParts.secs, label: "GIÂY" },
                 ].map(item => (
-                  <div key={item.label} className="rounded-xl bg-[#c8102e] px-3.5 py-2 text-center shadow-md">
-                    <p className="text-2xl font-extrabold leading-none tabular-nums">{item.v}</p>
-                    <p className="mt-1 text-[11px] font-semibold text-red-100">{item.label}</p>
+                  <div key={item.label} className="rounded-lg bg-[#c8102e] px-3 py-1.5 text-center shadow-sm">
+                    <p className="text-lg font-extrabold leading-none tabular-nums">{item.v}</p>
+                    <p className="mt-0.5 text-[10px] font-semibold text-red-100">{item.label}</p>
                   </div>
                 ))}
               </div>
@@ -346,11 +350,11 @@ export function PortalClient() {
           </div>
         )}
 
-        {/* Announcement */}
+        {/* Slim Announcement */}
         {data?.system_config.announcement && (
-          <div className="relative mt-4 flex items-start gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/15 px-4 py-3.5 text-[15px] text-amber-100">
-            <Megaphone className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-            <p className="whitespace-pre-line leading-relaxed font-medium">{data.system_config.announcement}</p>
+          <div className="relative mt-3 flex items-center gap-2.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3.5 py-2 text-sm text-amber-100">
+            <Megaphone className="h-4 w-4 shrink-0 text-amber-300" />
+            <p className="line-clamp-2 leading-snug font-medium">{data.system_config.announcement}</p>
           </div>
         )}
       </section>
@@ -362,19 +366,19 @@ export function PortalClient() {
         </div>
       )}
 
-      {/* ── AIRBNB-STYLE BUILDING RAIL + COMMAND BAR ── */}
-      <section className="bento-card rounded-3xl p-4 sm:p-5 space-y-4">
+      {/* ── BUILDING RAIL + COMMAND BAR ── */}
+      <section className="bento-card rounded-2xl p-4 sm:p-5 space-y-3.5">
         {/* Top Row: Building Pills + View Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/8 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3.5">
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
             <button
               type="button"
               onClick={() => setSelectedBuilding("ALL")}
               className={cn(
-                "shrink-0 rounded-full px-4 py-2 text-sm sm:text-[15px] font-bold transition-all",
+                "shrink-0 rounded-full px-4 py-2 text-sm font-bold transition-all tabular-nums",
                 selectedBuilding === "ALL"
-                  ? "bg-[#111114] text-white shadow-sm"
-                  : "bg-[#f6f5f2] text-stone-700 hover:bg-stone-200"
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               )}
             >
               Tất cả tòa nhà ({data?.rooms.length ?? 0})
@@ -385,28 +389,28 @@ export function PortalClient() {
                 type="button"
                 onClick={() => setSelectedBuilding(b.id)}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm sm:text-[15px] font-bold transition-all",
+                  "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-all",
                   selectedBuilding === b.id
-                    ? "bg-[#c8102e] text-white shadow-md shadow-red-600/20"
-                    : "bg-[#f6f5f2] text-stone-700 hover:bg-stone-200"
+                    ? "bg-[#c8102e] text-white shadow-sm"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 )}
               >
                 <Building2 className="h-4 w-4" />
-                {b.name}
-                <span className={cn("text-xs font-extrabold", selectedBuilding === b.id ? "text-red-100" : "text-stone-400")}>
+                {formatBuildingName(b.name)}
+                <span className={cn("font-mono text-xs font-extrabold", selectedBuilding === b.id ? "text-red-100" : "text-slate-400")}>
                   {b.code}
                 </span>
               </button>
             ))}
           </div>
 
-          <div className="inline-flex items-center rounded-2xl bg-[#f6f5f2] p-1 border border-black/6">
+          <div className="inline-flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200">
             <button
               type="button"
               onClick={() => setViewMode("CARDS")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition",
-                viewMode === "CARDS" ? "bg-white text-[#111114] shadow-sm" : "text-stone-500 hover:text-[#111114]"
+                "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-bold transition",
+                viewMode === "CARDS" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
               )}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -416,8 +420,8 @@ export function PortalClient() {
               type="button"
               onClick={() => setViewMode("MATRIX")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition",
-                viewMode === "MATRIX" ? "bg-white text-[#111114] shadow-sm" : "text-stone-500 hover:text-[#111114]"
+                "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-bold transition",
+                viewMode === "MATRIX" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
               )}
             >
               <Grid2x2 className="h-4 w-4" />
@@ -430,18 +434,18 @@ export function PortalClient() {
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-center">
           {/* Search input */}
           <div className="relative lg:col-span-4">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               value={searchRoom}
               onChange={e => setSearchRoom(e.target.value)}
               placeholder="Tìm mã phòng (VD: 201D10)..."
-              className="min-h-[48px] w-full rounded-2xl border border-black/12 bg-[#f6f5f2] pl-11 pr-10 text-base font-medium transition focus:border-[#c8102e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600/15"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-10 text-sm sm:text-[15px] font-medium text-slate-900 placeholder:text-slate-400 transition focus:border-[#c8102e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-600/10"
             />
             {searchRoom && (
               <button
                 type="button"
                 onClick={() => setSearchRoom("")}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-stone-400 hover:bg-stone-200 hover:text-[#111114]"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-900"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -449,7 +453,7 @@ export function PortalClient() {
           </div>
 
           {/* Gender Segmented Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-[#f6f5f2] p-1.5 lg:col-span-5">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 lg:col-span-5">
             {[
               { id: "ALL", label: "Tất cả" },
               { id: "MALE", label: "Phòng Nam" },
@@ -461,10 +465,10 @@ export function PortalClient() {
                 type="button"
                 onClick={() => setGenderFilter(g.id)}
                 className={cn(
-                  "flex-1 min-w-[74px] rounded-xl px-3 py-2 text-sm font-bold transition",
+                  "flex-1 min-w-[74px] rounded-lg px-3 py-2 text-sm font-bold transition",
                   genderFilter === g.id
-                    ? "bg-[#111114] text-white shadow-sm"
-                    : "text-stone-600 hover:text-[#111114]"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
                 )}
               >
                 {g.label}
@@ -478,15 +482,15 @@ export function PortalClient() {
               type="button"
               onClick={() => setOnlyAvailable(v => !v)}
               className={cn(
-                "flex min-h-[48px] flex-1 items-center justify-between rounded-2xl border px-4 text-[15px] font-bold transition",
+                "flex min-h-[44px] flex-1 items-center justify-between rounded-xl border px-4 text-sm sm:text-[15px] font-bold transition",
                 onlyAvailable
-                  ? "border-[#c8102e] bg-[#c8102e] text-white shadow-md shadow-red-600/20"
-                  : "border-black/12 bg-[#f6f5f2] text-[#111114] hover:bg-stone-200/70"
+                  ? "border-[#c8102e] bg-[#c8102e] text-white shadow-sm"
+                  : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
               )}
             >
               <span>Chỉ còn chỗ</span>
-              <span className={cn("relative ml-2 inline-flex h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors", onlyAvailable ? "bg-white/30" : "bg-stone-300")}>
-                <span className={cn("inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform", onlyAvailable ? "translate-x-5" : "translate-x-0")} />
+              <span className={cn("relative ml-2 inline-flex h-5 w-10 shrink-0 rounded-full p-0.5 transition-colors", onlyAvailable ? "bg-white/30" : "bg-slate-300")}>
+                <span className={cn("inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform", onlyAvailable ? "translate-x-5" : "translate-x-0")} />
               </span>
             </button>
 
@@ -502,7 +506,7 @@ export function PortalClient() {
                   setSelectedFloorByBuilding({});
                 }}
                 title="Đặt lại bộ lọc"
-                className="flex min-h-[48px] items-center justify-center rounded-2xl border border-black/12 bg-white px-3.5 text-sm font-bold text-stone-700 hover:bg-stone-100"
+                className="flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -512,8 +516,8 @@ export function PortalClient() {
 
         {/* Amenities Row */}
         {(data?.amenities.length ?? 0) > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-sm font-bold text-stone-500 mr-1">Tiện ích:</span>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <span className="text-sm font-bold text-slate-500 mr-1">Tiện ích:</span>
             {data!.amenities.map(a => {
               const on = selectedAmenities.includes(a.id);
               return (
@@ -524,17 +528,17 @@ export function PortalClient() {
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-bold transition-all",
                     on
-                      ? "border-[#c8102e] bg-[#c8102e] text-white shadow-sm"
-                      : "border-black/12 bg-white text-stone-700 hover:border-black/30 hover:bg-[#f6f5f2]"
+                      ? "border-[#c8102e] bg-[#c8102e] text-white shadow-xs"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                   )}
                 >
-                  {a.icon && <span>{a.icon}</span>}
+                  <AmenityIcon icon={a.icon} name={a.name} className="h-3.5 w-3.5 shrink-0" />
                   {a.name}
                 </button>
               );
             })}
-            <span className="ml-auto text-sm font-bold text-stone-500">
-              Hiển thị <strong className="text-[#111114]">{filteredRooms.length}</strong> phòng
+            <span className="ml-auto text-sm font-bold text-slate-500 tabular-nums">
+              Hiển thị <strong className="text-slate-900">{filteredRooms.length}</strong> phòng
             </span>
           </div>
         )}
@@ -562,23 +566,23 @@ export function PortalClient() {
             return (
               <section key={building.id} className="space-y-5">
                 {/* Building Header + Floor Quick Filter */}
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3.5">
                   <div className="flex items-center gap-3.5">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#111114] font-mono text-base font-extrabold text-white">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 font-mono text-sm font-extrabold text-white">
                       {building.code}
                     </div>
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <h2 className="text-2xl font-extrabold tracking-tight text-[#111114]">
-                          {building.name}
+                        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+                          {formatBuildingName(building.name)}
                         </h2>
                         {building.is_locked && (
-                          <span className="rounded-full bg-stone-900 px-3 py-1 text-xs font-bold text-white">
+                          <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white">
                             Tòa đang khóa
                           </span>
                         )}
                       </div>
-                      <p className="text-sm font-medium text-stone-500">
+                      <p className="text-sm font-medium text-slate-500 tabular-nums">
                         {totalRooms} phòng ·{" "}
                         <strong className="text-emerald-700">{availableCount} phòng còn chỗ</strong>
                       </p>
@@ -594,8 +598,8 @@ export function PortalClient() {
                         className={cn(
                           "rounded-xl px-3.5 py-2 text-sm font-bold transition",
                           activeFloor === "ALL"
-                            ? "bg-[#111114] text-white"
-                            : "bg-white border border-black/10 text-stone-600 hover:bg-stone-100"
+                            ? "bg-slate-900 text-white"
+                            : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
                         )}
                       >
                         Tất cả tầng
@@ -606,10 +610,10 @@ export function PortalClient() {
                           type="button"
                           onClick={() => setSelectedFloorByBuilding(p => ({ ...p, [building.id]: floor }))}
                           className={cn(
-                            "rounded-xl px-3.5 py-2 text-sm font-bold transition",
+                            "rounded-xl px-3.5 py-2 text-sm font-bold transition tabular-nums",
                             activeFloor === floor
-                              ? "bg-[#c8102e] text-white shadow-sm"
-                              : "bg-white border border-black/10 text-stone-600 hover:bg-stone-100"
+                              ? "bg-[#c8102e] text-white shadow-xs"
+                              : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
                           )}
                         >
                           Tầng {floor}
@@ -622,10 +626,10 @@ export function PortalClient() {
                 {visibleFloors.map(({ floor, rooms }) => (
                   <div key={floor} className="space-y-3.5">
                     <div className="flex items-center gap-3">
-                      <span className="rounded-xl bg-[#111114] px-3.5 py-1 text-sm font-extrabold text-white">
+                      <span className="rounded-lg bg-slate-900 px-3 py-1 text-xs font-extrabold text-white tabular-nums">
                         Tầng {floor}
                       </span>
-                      <span className="text-sm font-semibold text-stone-500">
+                      <span className="text-sm font-semibold text-slate-500 tabular-nums">
                         {rooms.length} phòng
                       </span>
                     </div>
@@ -663,40 +667,40 @@ export function PortalClient() {
                               className={cn(
                                 "rounded-2xl border p-3.5 text-left transition-all",
                                 isDisabled
-                                  ? "border-black/10 bg-stone-200/70 text-stone-500 cursor-not-allowed"
-                                  : "border-black/12 bg-white hover:-translate-y-0.5 hover:border-[#c8102e] hover:shadow-md cursor-pointer"
+                                  ? "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed"
+                                  : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-[#c8102e] hover:shadow-md cursor-pointer"
                               )}
                             >
                               <div className="flex items-center justify-between gap-1">
-                                <span className="font-mono text-base font-extrabold text-[#111114]">
+                                <span className="font-mono text-base font-extrabold text-slate-900">
                                   {room.room_code}
                                 </span>
                                 <span
                                   className={cn(
                                     "rounded-md px-2 py-0.5 text-xs font-bold",
                                     effGender === "MALE"
-                                      ? "bg-sky-100 text-sky-800"
+                                      ? "bg-sky-50 text-sky-700"
                                       : effGender === "FEMALE"
-                                      ? "bg-rose-100 text-rose-800"
-                                      : "bg-emerald-100 text-emerald-800"
+                                      ? "bg-rose-50 text-rose-700"
+                                      : "bg-emerald-50 text-emerald-700"
                                   )}
                                 >
                                   {effGender === "MALE" ? "Nam" : effGender === "FEMALE" ? "Nữ" : "Trống"}
                                 </span>
                               </div>
-                              <div className="mt-2.5 flex items-center justify-between text-sm font-bold">
+                              <div className="mt-2.5 flex items-center justify-between text-sm font-bold tabular-nums">
                                 <span className={isFull ? "text-[#c8102e]" : "text-emerald-700"}>
                                   {room.current_count}/{room.capacity} chỗ
                                 </span>
-                                <span className="text-xs text-stone-500">
+                                <span className="text-xs text-slate-500">
                                   {(room.price / 1000).toFixed(0)}k
                                 </span>
                               </div>
-                              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
+                              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                                 <div
                                   className={cn(
                                     "h-full rounded-full",
-                                    isFull ? "bg-[#c8102e]" : "bg-emerald-600"
+                                    isFull ? "bg-[#c8102e]" : "bg-emerald-500"
                                   )}
                                   style={{ width: `${pct}%` }}
                                 />
@@ -713,22 +717,6 @@ export function PortalClient() {
           })}
         </div>
       )}
-
-      {/* ── FLOATING LIVE REFRESH ── */}
-      <button
-        type="button"
-        onClick={handleManualRefresh}
-        disabled={refreshCooldown > 0}
-        className={cn(
-          "fixed bottom-6 right-5 z-40 flex items-center gap-2.5 rounded-full px-5 py-3.5 text-[15px] font-extrabold text-white shadow-xl transition-all sm:right-8",
-          refreshCooldown > 0
-            ? "bg-stone-700 shadow-none cursor-not-allowed"
-            : "bg-[#c8102e] shadow-red-600/35 hover:bg-[#a50d26] animate-pulse-ring"
-        )}
-      >
-        <RefreshCw className={cn("h-4 w-4", refreshCooldown > 0 && "animate-spin")} />
-        {refreshCooldown > 0 ? `Chờ ${refreshCooldown}s` : "Cập nhật phòng trống"}
-      </button>
 
       {activeRoom && data && (
         <RegistrationModal

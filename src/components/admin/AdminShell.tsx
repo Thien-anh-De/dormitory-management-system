@@ -109,7 +109,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const userInitial = userEmail ? userEmail.charAt(0).toUpperCase() : "A";
 
   return (
-    <div className="min-h-screen flex bg-[#f6f5f2] text-[#111114]">
+    <div className="min-h-screen flex bg-slate-50 text-slate-900">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -121,12 +121,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {/* ── OBSIDIAN SIDEBAR ── */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-72 shrink-0 flex-col bg-[#111114] text-white transition-transform duration-200 lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex h-dvh w-72 shrink-0 flex-col bg-[#111114] text-white transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
         {/* Brand */}
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
+        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-4">
           <Link href="/admin/dashboard" className="flex items-center gap-3.5">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#c8102e] text-white shadow-lg shadow-red-900/50">
               <GraduationCap className="h-6 w-6" />
@@ -146,7 +146,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Grouped Navigation */}
-        <nav className="flex-1 space-y-6 overflow-y-auto px-3.5 py-5">
+        <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3.5 py-4">
           {NAV_GROUPS.map(group => (
             <div key={group.title} className="space-y-1.5">
               <p className="px-3 text-xs font-extrabold uppercase tracking-wider text-white/35">
@@ -194,9 +194,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* User Profile + Logout */}
-        <div className="border-t border-white/10 p-4 space-y-2.5">
+        <div className="shrink-0 border-t border-white/10 p-3.5 space-y-2">
           {userEmail && (
-            <div className="flex items-center gap-3 rounded-2xl bg-white/6 px-3.5 py-3">
+            <div className="flex items-center gap-3 rounded-2xl bg-white/6 px-3.5 py-2.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#c8102e] text-sm font-extrabold text-white">
                 {userInitial}
               </div>
@@ -227,14 +227,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-xl border border-black/10 bg-white p-2.5 text-[#111114] hover:bg-stone-100 lg:hidden"
+              className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-900 hover:bg-slate-100 lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2 text-[15px]">
-              <span className="hidden font-semibold text-stone-400 sm:inline">HANU Admin</span>
-              <ChevronRight className="hidden h-4 w-4 text-stone-300 sm:inline" />
-              <span className="font-extrabold text-[#111114]">{currentNav?.label ?? "Tổng quan"}</span>
+              <span className="hidden font-semibold text-slate-400 sm:inline">HANU Admin</span>
+              <ChevronRight className="hidden h-4 w-4 text-slate-300 sm:inline" />
+              <span className="font-extrabold text-slate-900">{currentNav?.label ?? "Tổng quan"}</span>
             </div>
           </div>
 

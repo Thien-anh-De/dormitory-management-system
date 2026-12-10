@@ -229,9 +229,12 @@ function AdminContractsInner() {
     if (createForParam && students.length > 0 && !migrationRequired) {
       const st = students.find((s) => s.id === createForParam);
       if (st) {
-        setCRegId(st.id);
-        setCMonthlyFee(Number(st.rooms?.price ?? 0));
-        setShowCreateModal(true);
+        const t = setTimeout(() => {
+          setCRegId(st.id);
+          setCMonthlyFee(Number(st.rooms?.price ?? 0));
+          setShowCreateModal(true);
+        }, 0);
+        return () => clearTimeout(t);
       }
     }
   }, [createForParam, students, migrationRequired]);

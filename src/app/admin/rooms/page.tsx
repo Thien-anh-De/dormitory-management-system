@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   Pencil,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Unlock,
@@ -19,6 +21,8 @@ import {
 import type { Amenity, Building, PublicRoom } from "@/lib/types";
 import { BulkRoomGeneratorModal } from "@/components/admin/BulkRoomGeneratorModal";
 import { RoomDetailDrawer } from "@/components/admin/RoomDetailDrawer";
+import { AmenityIcon } from "@/components/shared/AmenityIcon";
+import { formatBuildingName } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 export default function AdminRoomsPage() {
@@ -49,10 +53,13 @@ export default function AdminRoomsPage() {
   const [editBName, setEditBName] = useState("");
   const [editBSort, setEditBSort] = useState(1);
 
-  // Bulk Action inputs
+  // Bulk Action inputs & Building lock confirm modal
   const [bulkPrice, setBulkPrice] = useState("");
   const [bulkCapacity, setBulkCapacity] = useState("");
   const [bulkAmenityId, setBulkAmenityId] = useState("");
+  const [showAdvancedBulk, setShowAdvancedBulk] = useState(false);
+  const [pendingLockBuilding, setPendingLockBuilding] = useState<Building | null>(null);
+  const [lockSubmitting, setLockSubmitting] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -185,13 +192,23 @@ export default function AdminRoomsPage() {
     await loadData();
   }
 
-  async function handleToggleBuildingLock(b: Building) {
-    await fetch("/api/admin/buildings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: b.id, is_locked: !b.is_locked }),
-    });
-    await loadData();
+  async function confirmToggleBuildingLock() {
+    if (!pendingLockBuilding) return;
+    setLockSubmitting(true);
+    try {
+      await fetch("/api/admin/buildings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: pendingLockBuilding.id,
+          is_locked: !pendingLockBuilding.is_locked,
+        }),
+      });
+      setPendingLockBuilding(null);
+      await loadData();
+    } finally {
+      setLockSubmitting(false);
+    }
   }
 
   async function handleCreateBuilding(e: React.FormEvent) {
@@ -268,22 +285,22 @@ export default function AdminRoomsPage() {
       {/* Header + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111114]">
-            Quản lý Phòng ({rooms.length}) & Danh mục
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            Quản lý Phòng (<span className="tabular-nums">{rooms.length}</span>) & Danh mục
           </h1>
-          <p className="mt-1 text-[15px] text-stone-500">
+          <p className="mt-1 text-[15px] text-slate-500">
             Tạo phòng hàng loạt, khóa/mở phòng theo tầng/tòa và cấu hình tiện ích.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-2xl border border-black/10 bg-white p-1 shadow-xs">
+          <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
             <button
               type="button"
               onClick={() => setTab("GRID")}
               className={cn(
                 "rounded-xl px-4 py-2 text-sm sm:text-[15px] font-bold transition",
-                tab === "GRID" ? "bg-[#111114] text-white shadow-sm" : "text-stone-600 hover:text-[#111114]"
+                tab === "GRID" ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
               )}
             >
               Bản đồ phòng
@@ -293,7 +310,7 @@ export default function AdminRoomsPage() {
               onClick={() => setTab("MASTER")}
               className={cn(
                 "rounded-xl px-4 py-2 text-sm sm:text-[15px] font-bold transition",
-                tab === "MASTER" ? "bg-[#111114] text-white shadow-sm" : "text-stone-600 hover:text-[#111114]"
+                tab === "MASTER" ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
               )}
             >
               Tòa nhà & Tiện ích
@@ -307,7 +324,7 @@ export default function AdminRoomsPage() {
               setModalBuildingId(undefined);
               setShowBulkModal(true);
             }}
-            className="flex min-h-[46px] items-center gap-2 rounded-2xl bg-[#c8102e] px-5 py-2.5 text-[15px] font-extrabold text-white shadow-lg shadow-red-600/25 hover:bg-[#a50d26] disabled:bg-stone-400 disabled:shadow-none transition"
+            className="flex min-h-[44px] items-center gap-2 rounded-2xl bg-[#c8102e] px-5 py-2.5 text-[15px] font-extrabold text-white shadow-sm hover:bg-[#a50d26] disabled:bg-slate-300 disabled:shadow-none transition"
           >
             <Sparkles className="h-4 w-4" />
             Thêm / Tạo phòng
@@ -317,65 +334,76 @@ export default function AdminRoomsPage() {
 
       {tab === "GRID" ? (
         <>
-          {/* 5-Tile Bento Status Filter */}
+          {/* 5-Tile Clean KPI Filter Cards */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {[
-              { key: "ALL", label: "Tổng số phòng", count: roomCounts.total, cls: "border-black/10 bg-white text-[#111114]" },
-              { key: "AVAILABLE", label: "Còn trống", count: roomCounts.available, cls: "border-emerald-200 bg-emerald-50 text-emerald-900" },
-              { key: "FULL", label: "Đã đầy", count: roomCounts.full, cls: "border-red-200 bg-red-50 text-red-900" },
-              { key: "OVER", label: "Vượt sức chứa", count: roomCounts.over, cls: "border-amber-200 bg-amber-50 text-amber-900" },
-              { key: "LOCKED", label: "Khóa / Bảo trì", count: roomCounts.locked, cls: "border-stone-300 bg-stone-200/70 text-stone-800" },
-            ].map(item => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setStatusFilter(item.key as typeof statusFilter)}
-                className={cn(
-                  "rounded-2xl border p-4 text-left transition shadow-xs hover:-translate-y-0.5",
-                  item.cls,
-                  statusFilter === item.key && "ring-2 ring-[#c8102e] shadow-md"
-                )}
-              >
-                <p className="text-sm font-bold opacity-80">{item.label}</p>
-                <p className="mt-1 font-mono text-3xl font-extrabold tabular-nums">{item.count}</p>
-              </button>
-            ))}
+              { key: "ALL", label: "Tổng số phòng", count: roomCounts.total, dot: "bg-slate-900" },
+              { key: "AVAILABLE", label: "Còn trống", count: roomCounts.available, dot: "bg-emerald-500" },
+              { key: "FULL", label: "Đã đầy", count: roomCounts.full, dot: "bg-[#c8102e]" },
+              { key: "OVER", label: "Vượt sức chứa", count: roomCounts.over, dot: "bg-amber-500" },
+              { key: "LOCKED", label: "Khóa / Bảo trì", count: roomCounts.locked, dot: "bg-slate-400" },
+            ].map(item => {
+              const active = statusFilter === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setStatusFilter(item.key as typeof statusFilter)}
+                  className={cn(
+                    "rounded-2xl border bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm",
+                    active
+                      ? "border-[#c8102e] ring-2 ring-[#c8102e]/15 bg-red-50/20 shadow-xs"
+                      : "border-slate-200 hover:border-slate-300"
+                  )}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className={cn("h-2 w-2 rounded-full shrink-0", item.dot)} />
+                    <p className={cn("text-sm font-bold", active ? "text-[#c8102e]" : "text-slate-600")}>
+                      {item.label}
+                    </p>
+                  </div>
+                  <p className="mt-2 font-mono text-3xl font-extrabold tabular-nums text-slate-900">
+                    {item.count}
+                  </p>
+                </button>
+              );
+            })}
           </div>
 
           {/* Search, Building Select & View Mode Bar */}
-          <div className="bento-card flex flex-wrap items-center justify-between gap-4 rounded-3xl p-4 sm:p-5">
+          <div className="bento-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5 sm:p-4">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Tìm mã phòng..."
-                  className="min-h-[46px] rounded-2xl border border-black/12 bg-[#f6f5f2] pl-10 pr-4 text-[15px] font-medium focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                  className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <select
                 value={buildingFilter}
                 onChange={e => setBuildingFilter(e.target.value)}
-                className="min-h-[46px] rounded-2xl border border-black/12 bg-[#f6f5f2] px-4 text-[15px] font-semibold focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[15px] font-semibold text-slate-900 focus:border-[#c8102e] focus:bg-white focus:outline-none"
               >
                 <option value="ALL">Tất cả tòa nhà</option>
                 {buildings.map(b => (
                   <option key={b.id} value={b.id}>
-                    {b.name} ({b.code})
+                    {formatBuildingName(b.name)} ({b.code})
                   </option>
                 ))}
               </select>
 
-              <div className="inline-flex rounded-2xl bg-[#f6f5f2] p-1 border border-black/8">
+              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
                 <button
                   type="button"
                   onClick={() => setViewMode("CARDS")}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold transition",
-                    viewMode === "CARDS" ? "bg-white text-[#111114] shadow-xs" : "text-stone-500"
+                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold transition",
+                    viewMode === "CARDS" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
                   )}
                 >
                   <LayoutGrid className="h-4 w-4" /> Chi tiết
@@ -384,8 +412,8 @@ export default function AdminRoomsPage() {
                   type="button"
                   onClick={() => setViewMode("COMPACT")}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold transition",
-                    viewMode === "COMPACT" ? "bg-white text-[#111114] shadow-xs" : "text-stone-500"
+                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold transition",
+                    viewMode === "COMPACT" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
                   )}
                 >
                   <Grid2x2 className="h-4 w-4" /> Ma trận 300P
@@ -393,19 +421,24 @@ export default function AdminRoomsPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-sm font-bold text-stone-700">
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-emerald-500" /> Còn trống
+            <div className="flex items-center gap-3 text-sm font-semibold text-slate-500">
+              <span>
+                Hiển thị <strong className="font-bold text-slate-900 tabular-nums">{filteredRooms.length}</strong> /{" "}
+                <span className="tabular-nums">{rooms.length}</span> phòng
               </span>
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-[#c8102e]" /> Đầy
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-amber-400" /> Vượt chỗ
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-stone-500" /> Khóa/Bảo trì
-              </span>
+              {(search.trim() !== "" || buildingFilter !== "ALL" || statusFilter !== "ALL") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setBuildingFilter("ALL");
+                    setStatusFilter("ALL");
+                  }}
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition"
+                >
+                  Xóa lọc
+                </button>
+              )}
             </div>
           </div>
 
@@ -417,52 +450,72 @@ export default function AdminRoomsPage() {
               ))}
             </div>
           ) : grouped.length === 0 ? (
-            <div className="bento-card rounded-3xl border-2 border-dashed border-black/15 p-12 text-center text-base font-bold text-stone-500">
-              Chưa có phòng nào. Hãy bấm &quot;Thêm / Tạo phòng&quot; để khởi tạo!
+            <div className="bento-card rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center text-base font-bold text-slate-500">
+              {rooms.length === 0
+                ? 'Chưa có phòng nào. Hãy bấm "Thêm / Tạo phòng" để khởi tạo!'
+                : "Không có phòng phù hợp điều kiện lọc."}
             </div>
           ) : (
             <div className="space-y-6">
               {grouped.map(({ building, floors }) => {
                 const buildingRooms = floors.flatMap(f => f.rooms);
                 return (
-                  <div key={building.id} className="bento-card rounded-3xl p-5 sm:p-6 space-y-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/8 pb-4">
+                  <div key={building.id} className="bento-card rounded-2xl p-5 sm:p-6 space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="rounded-xl bg-[#111114] px-3 py-1 font-mono text-base font-extrabold text-white">
+                        <span className="rounded-xl bg-slate-900 px-3 py-1 font-mono text-sm font-extrabold text-white">
                           {building.code}
                         </span>
-                        <h2 className="text-xl font-extrabold text-[#111114]">
-                          {building.name}
+                        <h2 className="text-xl font-extrabold text-slate-900">
+                          {formatBuildingName(building.name)}
                         </h2>
                         <button
                           type="button"
                           onClick={() => selectRoomGroup(buildingRooms)}
-                          className="rounded-xl border border-black/12 bg-[#f6f5f2] px-3 py-1.5 text-sm font-bold text-stone-700 hover:bg-stone-200 transition"
+                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-700 hover:bg-slate-100 transition tabular-nums"
                         >
                           Chọn cả tòa ({buildingRooms.length})
                         </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleToggleBuildingLock(building)}
-                        className={cn(
-                          "flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition",
-                          building.is_locked
-                            ? "bg-red-100 text-[#c8102e] hover:bg-red-200"
-                            : "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
-                        )}
-                      >
-                        {building.is_locked ? (
-                          <>
-                            <Lock className="h-4 w-4" /> Tòa đang khóa (Bấm mở)
-                          </>
-                        ) : (
-                          <>
-                            <Unlock className="h-4 w-4" /> Tòa đang mở (Bấm khóa)
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold",
+                            building.is_locked
+                              ? "border-red-200 bg-red-50 text-[#c8102e]"
+                              : "border-slate-200 bg-slate-50 text-slate-700"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "h-2 w-2 rounded-full",
+                              building.is_locked ? "bg-[#c8102e]" : "bg-emerald-500"
+                            )}
+                          />
+                          {building.is_locked ? "Đang khóa" : "Đang mở"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPendingLockBuilding(building)}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-bold transition",
+                            building.is_locked
+                              ? "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
+                              : "border-slate-200 bg-white text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-[#c8102e]"
+                          )}
+                        >
+                          {building.is_locked ? (
+                            <>
+                              <Unlock className="h-4 w-4" /> Mở khóa tòa
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="h-4 w-4" /> Khóa tòa
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
 
                     {floors.map(({ floor, rooms: fRooms }) => {
@@ -481,7 +534,7 @@ export default function AdminRoomsPage() {
                                   return next;
                                 })
                               }
-                              className="flex items-center gap-1.5 rounded-xl bg-[#f6f5f2] px-3 py-1.5 text-[15px] font-extrabold text-[#111114] hover:bg-stone-200 transition"
+                              className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-extrabold text-slate-900 hover:bg-slate-200 transition tabular-nums"
                             >
                               {collapsed ? (
                                 <ChevronRight className="h-4 w-4" />
@@ -515,74 +568,80 @@ export default function AdminRoomsPage() {
                                 const checked = selectedIds.has(r.id);
                                 const pct = r.capacity > 0 ? Math.min(100, Math.round((r.current_count / r.capacity) * 100)) : 0;
 
+                                const statusDot = isLocked
+                                  ? "bg-slate-400"
+                                  : isOver
+                                  ? "bg-amber-500"
+                                  : isFull
+                                  ? "bg-[#c8102e]"
+                                  : "bg-emerald-500";
+
+                                const barColor = isLocked
+                                  ? "bg-slate-300"
+                                  : isOver
+                                  ? "bg-amber-500"
+                                  : isFull
+                                  ? "bg-[#c8102e]"
+                                  : "bg-emerald-500";
+
                                 return (
                                   <div
                                     key={r.id}
                                     className={cn(
-                                      "relative rounded-2xl border p-3.5 transition cursor-pointer hover:shadow-md",
-                                      isLocked
-                                        ? "border-stone-300 bg-stone-100 text-stone-700"
-                                        : isOver
-                                        ? "border-amber-300 bg-amber-50 text-amber-950"
-                                        : isFull
-                                        ? "border-red-300 bg-red-50 text-red-950"
-                                        : "border-emerald-300 bg-emerald-50/80 text-emerald-950",
-                                      checked && "ring-2 ring-[#c8102e] shadow-md"
+                                      "relative rounded-2xl border bg-white p-3.5 transition-all cursor-pointer hover:-translate-y-0.5 hover:shadow-sm",
+                                      checked
+                                        ? "border-[#c8102e] ring-2 ring-[#c8102e]/20 bg-red-50/15"
+                                        : isLocked
+                                        ? "border-slate-200 bg-slate-50/70 text-slate-600"
+                                        : "border-slate-200 hover:border-slate-300"
                                     )}
                                   >
-                                    <div className="flex items-center justify-between gap-1">
+                                    <div className="flex items-center justify-between gap-1.5">
                                       <button
                                         type="button"
                                         onClick={() => setDrawerRoom(r)}
-                                        className="font-mono text-base font-extrabold text-[#111114] hover:text-[#c8102e] hover:underline"
+                                        className="inline-flex items-center gap-1.5 font-mono text-[15px] font-extrabold text-slate-900 hover:text-[#c8102e]"
                                       >
+                                        <span className={cn("h-2 w-2 rounded-full shrink-0", statusDot)} />
                                         {r.room_code}
                                       </button>
                                       <input
                                         type="checkbox"
                                         checked={checked}
                                         onChange={() => toggleRoomSelect(r.id)}
-                                        className="h-4 w-4 rounded accent-[#c8102e] cursor-pointer"
+                                        aria-label={`Chọn phòng ${r.room_code}`}
+                                        className="h-4 w-4 rounded border-slate-300 accent-[#c8102e] cursor-pointer"
                                       />
                                     </div>
 
                                     {viewMode === "CARDS" ? (
                                       <div onClick={() => setDrawerRoom(r)} className="mt-2.5 space-y-2">
-                                        <div className="flex items-center justify-between text-sm font-bold">
+                                        <div className="flex items-center justify-between text-sm font-bold text-slate-700">
                                           <span className="tabular-nums">
                                             {r.current_count}/{r.capacity} chỗ
                                           </span>
                                           <span
                                             className={cn(
-                                              "rounded-lg px-2 py-0.5 text-xs font-extrabold",
+                                              "rounded-md px-2 py-0.5 text-xs font-bold",
                                               r.gender_type === "MALE"
-                                                ? "bg-sky-100 text-sky-800"
+                                                ? "bg-sky-50 text-sky-700"
                                                 : r.gender_type === "FEMALE"
-                                                ? "bg-rose-100 text-rose-800"
-                                                : "bg-white/90 text-stone-700"
+                                                ? "bg-rose-50 text-rose-700"
+                                                : "bg-slate-100 text-slate-600"
                                             )}
                                           >
                                             {r.gender_type === "MALE" ? "Nam" : r.gender_type === "FEMALE" ? "Nữ" : "Trống"}
                                           </span>
                                         </div>
-                                        <div className="h-2 w-full overflow-hidden rounded-full bg-white/80">
+                                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                                           <div
-                                            className={cn(
-                                              "h-full rounded-full",
-                                              isLocked
-                                                ? "bg-stone-400"
-                                                : isOver
-                                                ? "bg-amber-500"
-                                                : isFull
-                                                ? "bg-[#c8102e]"
-                                                : "bg-emerald-600"
-                                            )}
+                                            className={cn("h-full rounded-full transition-all", barColor)}
                                             style={{ width: `${pct}%` }}
                                           />
                                         </div>
                                       </div>
                                     ) : (
-                                      <div onClick={() => setDrawerRoom(r)} className="mt-1.5 flex items-center justify-between text-xs font-extrabold">
+                                      <div onClick={() => setDrawerRoom(r)} className="mt-1.5 flex items-center justify-between text-xs font-bold text-slate-600 tabular-nums">
                                         <span>{r.current_count}/{r.capacity}</span>
                                         <span>{r.gender_type === "MALE" ? "Nam" : r.gender_type === "FEMALE" ? "Nữ" : "—"}</span>
                                       </div>
@@ -601,27 +660,96 @@ export default function AdminRoomsPage() {
             </div>
           )}
 
-          {/* ── FLOATING OBSIDIAN ACTION DOCK ── */}
+          {/* ── FLOATING ACTION BAR ── */}
           {selectedIds.size > 0 && (
-            <div className="fixed bottom-4 left-4 right-4 z-30 mx-auto max-w-6xl animate-fade-up rounded-3xl border border-white/15 bg-[#111114]/95 p-4 text-white shadow-2xl backdrop-blur-md">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="rounded-xl bg-[#c8102e] px-3.5 py-1.5 text-sm font-extrabold text-white">
+            <div className="fixed bottom-5 left-4 right-4 lg:left-[calc(18rem+1.5rem)] lg:right-6 z-30 mx-auto max-w-4xl animate-fade-up rounded-2xl border border-white/12 bg-slate-900/95 p-3.5 text-white shadow-2xl backdrop-blur-md">
+              {showAdvancedBulk && (
+                <div className="mb-3 flex flex-wrap items-center gap-2.5 border-b border-white/10 pb-3">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      placeholder="Giá mới (đ)"
+                      value={bulkPrice}
+                      onChange={e => setBulkPrice(e.target.value)}
+                      className="min-h-[38px] w-32 rounded-xl bg-white px-3 text-sm font-semibold text-slate-900 tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => bulkPrice && runBulkPatch({ updates: { price: Number(bulkPrice) } })}
+                      className="min-h-[38px] rounded-xl bg-[#c8102e] px-3 text-sm font-bold text-white hover:bg-[#a50d26] transition"
+                    >
+                      Đổi giá
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      placeholder="Số chỗ"
+                      value={bulkCapacity}
+                      onChange={e => setBulkCapacity(e.target.value)}
+                      className="min-h-[38px] w-24 rounded-xl bg-white px-3 text-sm font-semibold text-slate-900 tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => bulkCapacity !== "" && runBulkPatch({ updates: { capacity: Number(bulkCapacity) } })}
+                      className="min-h-[38px] rounded-xl bg-[#c8102e] px-3 text-sm font-bold text-white hover:bg-[#a50d26] transition"
+                    >
+                      Đổi chỗ
+                    </button>
+                  </div>
+
+                  {amenities.length > 0 && (
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={bulkAmenityId}
+                        onChange={e => setBulkAmenityId(e.target.value)}
+                        className="min-h-[38px] rounded-xl bg-white px-2.5 text-sm font-semibold text-slate-900"
+                      >
+                        <option value="">-- Chọn tiện ích --</option>
+                        {amenities.map(a => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => bulkAmenityId && runBulkPatch({ updates: {}, add_amenity_ids: [bulkAmenityId] })}
+                        className="min-h-[38px] rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white hover:bg-emerald-500 transition"
+                      >
+                        +Gán
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => bulkAmenityId && runBulkPatch({ updates: {}, remove_amenity_ids: [bulkAmenityId] })}
+                        className="min-h-[38px] rounded-xl bg-red-600 px-3 text-sm font-bold text-white hover:bg-red-500 transition"
+                      >
+                        -Gỡ
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-xl bg-[#c8102e] px-3 py-1.5 text-sm font-extrabold text-white tabular-nums">
                   Đã chọn {selectedIds.size} phòng
                 </span>
 
                 <button
                   type="button"
                   onClick={() => runBulkPatch({ updates: { is_locked: true } })}
-                  className="flex items-center gap-1.5 rounded-xl bg-white/12 px-3.5 py-2 text-sm font-bold text-white hover:bg-white/20"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-sm font-bold text-white hover:bg-white/20 transition"
                 >
                   <Lock className="h-4 w-4" /> Khóa
                 </button>
                 <button
                   type="button"
                   onClick={() => runBulkPatch({ updates: { is_locked: false } })}
-                  className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-500"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-500 transition"
                 >
-                  <Unlock className="h-4 w-4" /> Mở khóa
+                  <Unlock className="h-4 w-4" /> Mở
                 </button>
 
                 <select
@@ -631,83 +759,33 @@ export default function AdminRoomsPage() {
                     runBulkPatch({ updates: { fixed_gender: val } });
                     e.target.value = "";
                   }}
-                  className="min-h-[38px] rounded-xl border border-white/20 bg-white px-3 text-sm font-semibold text-[#111114]"
+                  className="min-h-[38px] rounded-xl border border-white/15 bg-white px-3 text-sm font-semibold text-slate-900"
                 >
-                  <option value="">-- Cố định giới tính --</option>
+                  <option value="">Đổi giới tính...</option>
                   <option value="AUTO">Tự động</option>
                   <option value="MALE">Nam cố định</option>
                   <option value="FEMALE">Nữ cố định</option>
                 </select>
 
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    placeholder="Giá mới"
-                    value={bulkPrice}
-                    onChange={e => setBulkPrice(e.target.value)}
-                    className="min-h-[38px] w-28 rounded-xl bg-white px-3 text-sm font-semibold text-[#111114]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => bulkPrice && runBulkPatch({ updates: { price: Number(bulkPrice) } })}
-                    className="min-h-[38px] rounded-xl bg-[#c8102e] px-3 text-sm font-bold text-white hover:bg-[#a50d26]"
-                  >
-                    Đổi giá
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    placeholder="Chỗ"
-                    value={bulkCapacity}
-                    onChange={e => setBulkCapacity(e.target.value)}
-                    className="min-h-[38px] w-20 rounded-xl bg-white px-3 text-sm font-semibold text-[#111114]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => bulkCapacity !== "" && runBulkPatch({ updates: { capacity: Number(bulkCapacity) } })}
-                    className="min-h-[38px] rounded-xl bg-[#c8102e] px-3 text-sm font-bold text-white hover:bg-[#a50d26]"
-                  >
-                    Đổi chỗ
-                  </button>
-                </div>
-
-                {amenities.length > 0 && (
-                  <div className="flex items-center gap-1.5">
-                    <select
-                      value={bulkAmenityId}
-                      onChange={e => setBulkAmenityId(e.target.value)}
-                      className="min-h-[38px] rounded-xl bg-white px-2.5 text-sm font-semibold text-[#111114]"
-                    >
-                      <option value="">-- Tiện ích --</option>
-                      {amenities.map(a => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => bulkAmenityId && runBulkPatch({ add_amenity_ids: [bulkAmenityId] })}
-                      className="min-h-[38px] rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white"
-                    >
-                      +Gán
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => bulkAmenityId && runBulkPatch({ remove_amenity_ids: [bulkAmenityId] })}
-                      className="min-h-[38px] rounded-xl bg-red-600 px-3 text-sm font-bold text-white"
-                    >
-                      -Gỡ
-                    </button>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedBulk(v => !v)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold transition",
+                    showAdvancedBulk ? "bg-white text-slate-900" : "bg-white/10 text-white hover:bg-white/20"
+                  )}
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                  Nâng cao
+                </button>
 
                 <button
                   type="button"
-                  onClick={() => setSelectedIds(new Set())}
-                  className="ml-auto rounded-xl border border-white/20 px-3.5 py-2 text-sm font-bold text-white/80 hover:bg-white/10"
+                  onClick={() => {
+                    setSelectedIds(new Set());
+                    setShowAdvancedBulk(false);
+                  }}
+                  className="ml-auto rounded-xl border border-white/20 px-3.5 py-2 text-sm font-bold text-white/85 hover:bg-white/10 transition"
                 >
                   Bỏ chọn
                 </button>
@@ -823,7 +901,7 @@ export default function AdminRoomsPage() {
                           <span className="rounded-lg bg-[#111114] px-2.5 py-0.5 font-mono text-sm font-extrabold text-white">
                             {b.code}
                           </span>{" "}
-                          <span className="ml-1 font-extrabold text-[#111114]">{b.name}</span>
+                          <span className="ml-1 font-extrabold text-slate-900">{formatBuildingName(b.name)}</span>
                           <p className="mt-1 text-sm font-medium text-stone-500">
                             {countInBuilding} phòng · Thứ tự hiển thị #{b.sort_order}
                           </p>
@@ -856,10 +934,12 @@ export default function AdminRoomsPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleToggleBuildingLock(b)}
+                            onClick={() => setPendingLockBuilding(b)}
                             className={cn(
-                              "rounded-xl px-3 py-2 text-sm font-bold",
-                              b.is_locked ? "bg-red-100 text-[#c8102e]" : "bg-emerald-100 text-emerald-800"
+                              "rounded-xl border px-3 py-2 text-sm font-bold transition",
+                              b.is_locked
+                                ? "border-red-200 bg-red-50 text-[#c8102e]"
+                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                             )}
                           >
                             {b.is_locked ? "Đang khóa" : "Đang mở"}
@@ -932,8 +1012,9 @@ export default function AdminRoomsPage() {
                 {amenities.map(a => (
                   <span
                     key={a.id}
-                    className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-[#f6f5f2] px-4 py-2 text-sm font-bold text-[#111114]"
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-sm font-bold text-slate-800"
                   >
+                    <AmenityIcon icon={a.icon} name={a.name} className="h-3.5 w-3.5 text-slate-500" />
                     {a.name}
                     <button
                       type="button"
@@ -972,6 +1053,78 @@ export default function AdminRoomsPage() {
           onClose={() => setDrawerRoom(null)}
           onUpdated={loadData}
         />
+      )}
+
+      {pendingLockBuilding && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          onClick={() => !lockSubmitting && setPendingLockBuilding(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lock-confirm-title"
+            onClick={e => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+          >
+            <div className="flex items-start gap-3.5">
+              <div
+                className={cn(
+                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
+                  pendingLockBuilding.is_locked ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-[#c8102e]"
+                )}
+              >
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 id="lock-confirm-title" className="text-lg font-extrabold text-slate-900">
+                  {pendingLockBuilding.is_locked ? "Xác nhận mở khóa tòa nhà" : "Xác nhận khóa tòa nhà"}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Bạn sắp{" "}
+                  <strong className="text-slate-900">
+                    {pendingLockBuilding.is_locked ? "mở khóa" : "khóa"}
+                  </strong>{" "}
+                  <strong className="text-slate-900">
+                    {formatBuildingName(pendingLockBuilding.name)} ({pendingLockBuilding.code})
+                  </strong>
+                  .{" "}
+                  {pendingLockBuilding.is_locked
+                    ? "Sinh viên sẽ có thể xem và đăng ký các phòng còn chỗ trong tòa này."
+                    : "Toàn bộ phòng thuộc tòa sẽ tạm ngừng tiếp nhận đăng ký mới trên Cổng Sinh viên."}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={lockSubmitting}
+                onClick={() => setPendingLockBuilding(null)}
+                className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 transition"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={lockSubmitting}
+                onClick={confirmToggleBuildingLock}
+                className={cn(
+                  "min-h-[42px] rounded-xl px-4 text-sm font-extrabold text-white transition disabled:opacity-60",
+                  pendingLockBuilding.is_locked
+                    ? "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-[#c8102e] hover:bg-[#a50d26]"
+                )}
+              >
+                {lockSubmitting
+                  ? "Đang xử lý..."
+                  : pendingLockBuilding.is_locked
+                  ? "Mở khóa tòa"
+                  : "Khóa tòa"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="vi"
       className={`${beVietnamPro.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#f6f5f2] text-[#111114] text-base leading-relaxed">
+      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 text-base leading-relaxed">
         {children}
       </body>
     </html>

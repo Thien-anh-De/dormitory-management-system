@@ -93,7 +93,6 @@ export interface NewRegistrationNotificationPayload {
   fullName: string;
   gender: Gender;
   roomCode?: string;
-  preferredBed?: string | null;
   extraSummary?: Array<{ label: string; value: string }>;
 }
 
@@ -119,9 +118,7 @@ export async function notifyNewRegistrationTelegram(
     ``,
     `• <b>Sinh viên:</b> ${escapeHtml(payload.fullName)} (${escapeHtml(payload.studentCode)})`,
     `• <b>Giới tính:</b> ${genderLabel}`,
-    `• <b>Phòng:</b> ${escapeHtml(payload.roomCode || "Chưa rõ")}${
-      payload.preferredBed ? ` — ${escapeHtml(payload.preferredBed)}` : ""
-    }`,
+    `• <b>Phòng:</b> ${escapeHtml(payload.roomCode || "Chưa rõ")}`,
     `• <b>Mã đơn:</b> <code>${escapeHtml(shortId)}</code>`,
     `• <b>Thời gian:</b> ${escapeHtml(nowStr)}`,
   ];

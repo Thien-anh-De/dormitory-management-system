@@ -660,14 +660,6 @@ export default function AdminRegistrationsPage() {
                         {activeReg.rooms?.floor ? ` (Tầng ${activeReg.rooms.floor})` : ""}
                       </dd>
                     </div>
-                    <div>
-                      <dt className="text-xs text-[#5C6672]">Giường sinh viên đã chọn</dt>
-                      <dd className="mt-0.5 font-semibold text-[#B8142C]">
-                        {activeReg.extra_data?.preferred_bed
-                          ? String(activeReg.extra_data.preferred_bed)
-                          : "Chưa chọn vị trí cụ thể"}
-                      </dd>
-                    </div>
 
                     {dynamicFields.map(f => {
                       const val = activeReg.extra_data?.[f.id];

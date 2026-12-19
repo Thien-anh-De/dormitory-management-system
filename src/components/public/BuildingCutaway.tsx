@@ -90,7 +90,7 @@ export function BuildingCutaway({
       {/* Legend strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E6EC] pb-3 text-xs text-[#5C6672]">
         <p>
-          Bấm vào một tầng để tập trung xem tầng đó, hoặc bấm trực tiếp vào phòng để chọn giường.
+          Bấm vào một tầng để tập trung xem tầng đó, hoặc bấm trực tiếp vào phòng để xem chi tiết và đăng ký.
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">

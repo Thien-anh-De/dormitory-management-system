@@ -10,7 +10,6 @@ import type { Building, DynamicField, Gender, PublicRoom } from "@/lib/types";
 interface RegistrationModalProps {
   room: PublicRoom;
   building: Building | undefined;
-  selectedBedCode?: string | null;
   dynamicFields: DynamicField[];
   onClose: () => void;
   onRoomStale: (roomId: string, errorCode: string) => void;
@@ -22,7 +21,6 @@ const STALE_ERROR_CODES = new Set(["ROOM_FULL", "ROOM_LOCKED", "BUILDING_LOCKED"
 export function RegistrationModal({
   room,
   building,
-  selectedBedCode,
   dynamicFields,
   onClose,
   onRoomStale,
@@ -34,9 +32,7 @@ export function RegistrationModal({
     room.fixed_gender ?? (room.gender_type !== "EMPTY" ? room.gender_type : "MALE")
   );
   const [dob, setDob] = useState("");
-  const [extraData, setExtraData] = useState<Record<string, unknown>>(
-    selectedBedCode ? { preferred_bed: selectedBedCode } : {}
-  );
+  const [extraData, setExtraData] = useState<Record<string, unknown>>({});
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [resetSignal, setResetSignal] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -122,8 +118,7 @@ export function RegistrationModal({
               {successData ? "Xác nhận đăng ký thành công" : `Đăng ký Phòng ${room.room_code}`}
             </h2>
             <p className="mt-0.5 text-sm text-[#5C6672] tabular-nums">
-              {building ? `${formatBuildingName(building.name)}, ` : ""}Tầng {room.floor}
-              {selectedBedCode ? ` · ${selectedBedCode}` : ""} · {formatPriceVnd(room.price)} đ/tháng
+              {building ? `${formatBuildingName(building.name)}, ` : ""}Tầng {room.floor} · {formatPriceVnd(room.price)} đ/tháng
             </p>
           </div>
           <button
@@ -168,10 +163,9 @@ export function RegistrationModal({
                   <dd className="font-semibold text-[#14191F] tabular-nums">{studentCode.toUpperCase()}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-[#5C6672]">Phòng & vị trí</dt>
+                  <dt className="text-[#5C6672]">Phòng đăng ký</dt>
                   <dd className="font-semibold text-[#14191F] tabular-nums">
-                    {successData.room_code}
-                    {selectedBedCode ? ` (${selectedBedCode})` : ""}
+                    Phòng {successData.room_code}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">

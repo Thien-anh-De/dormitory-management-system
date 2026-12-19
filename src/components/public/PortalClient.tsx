@@ -60,10 +60,7 @@ export function PortalClient() {
 
   // Room Detail view & Booking modal states
   const [detailRoomId, setDetailRoomId] = useState<string | null>(null);
-  const [bookingState, setBookingState] = useState<{
-    room: PublicRoom;
-    bedCode: string | null;
-  } | null>(null);
+  const [bookingRoom, setBookingRoom] = useState<PublicRoom | null>(null);
 
   // Sync optional ?view=cutaway or ?room=first query params for direct linking
   useEffect(() => {
@@ -234,16 +231,15 @@ export function PortalClient() {
           amenitiesMap={amenitiesMap}
           portalOpen={portalStatus.isOpen}
           onBack={() => setDetailRoomId(null)}
-          onConfirmBooking={(room, bedCode) => setBookingState({ room, bedCode })}
+          onConfirmBooking={room => setBookingRoom(room)}
         />
 
-        {bookingState && (
+        {bookingRoom && (
           <RegistrationModal
-            room={bookingState.room}
-            building={buildingsMap.get(bookingState.room.building_id)}
-            selectedBedCode={bookingState.bedCode}
+            room={bookingRoom}
+            building={buildingsMap.get(bookingRoom.building_id)}
             dynamicFields={data?.system_config.dynamic_fields ?? []}
-            onClose={() => setBookingState(null)}
+            onClose={() => setBookingRoom(null)}
             onRoomStale={handleRoomStale}
             onSuccessRefresh={fetchRooms}
           />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, BedDouble, Check, Lock, Wrench } from "lucide-react";
+import { ArrowLeft, BedDouble, Lock, Wrench } from "lucide-react";
 import type { Amenity, Building, PublicRoom } from "@/lib/types";
 import { AmenityIcon } from "@/components/shared/AmenityIcon";
 import { RoomPhotoPlaceholder } from "@/components/public/RoomPhotoPlaceholder";
@@ -15,7 +15,7 @@ interface RoomDetailViewProps {
   amenitiesMap: Map<string, Amenity>;
   portalOpen: boolean;
   onBack: () => void;
-  onConfirmBooking: (room: PublicRoom, selectedBedCode: string | null) => void;
+  onConfirmBooking: (room: PublicRoom) => void;
 }
 
 const GALLERY_SLOTS = [
@@ -42,13 +42,7 @@ export function RoomDetailView({
   const freeBeds = Math.max(0, room.capacity - room.current_count);
   const effGender = room.fixed_gender ?? room.gender_type;
 
-  // Default to the first available bed index (1-based)
-  const firstFreeIndex = !isDisabled && freeBeds > 0 ? room.current_count : null;
-  const [selectedBedIdx, setSelectedBedIdx] = useState<number | null>(firstFreeIndex);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
-
-  const selectedBedCode =
-    selectedBedIdx !== null ? `Giường G${selectedBedIdx + 1}` : null;
 
   const genderText =
     effGender === "MALE"
@@ -63,7 +57,7 @@ export function RoomDetailView({
     ? "Phòng đang khóa"
     : isFull
     ? "Phòng đã đủ sinh viên"
-    : `Còn ${freeBeds} / ${room.capacity} giường trống`;
+    : `Còn ${freeBeds} / ${room.capacity} chỗ trống`;
 
   return (
     <div className="space-y-6 pb-24 lg:pb-8 animate-view-reveal">
@@ -82,7 +76,7 @@ export function RoomDetailView({
         </span>
       </div>
 
-      {/* Main 2-column layout: Left = Gallery + Bed Picker + Amenities, Right = Sticky Order Summary */}
+      {/* Main 2-column layout: Left = Gallery + Capacity + Amenities, Right = Sticky Order Summary */}
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
         {/* Left Column */}
         <div className="space-y-8 lg:col-span-8">
@@ -149,98 +143,55 @@ export function RoomDetailView({
             </div>
           </section>
 
-          {/* Interactive Room Floorplan & Specific Bed Selector */}
-          <section aria-label="Sơ đồ phòng và chọn giường" className="space-y-4">
+          {/* Read-only Room Occupancy Overview */}
+          <section aria-label="Sức chứa hiện tại của phòng" className="space-y-3 border-t border-[#E2E6EC] pt-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#14191F]">
-                  Chọn giường trên sơ đồ phòng
+                  Tình trạng chỗ ở trong phòng
                 </h2>
                 <p className="mt-0.5 text-sm text-[#5C6672]">
-                  Bấm vào một giường trống (viền xanh) để giữ vị trí mong muốn.
+                  Đăng ký theo phòng — vị trí giường cụ thể sẽ được sắp xếp khi nhận phòng.
                 </p>
               </div>
               <div className="flex items-center gap-4 text-xs text-[#5C6672]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-3 w-3 rounded-[2px] border border-[#166534] bg-[#ECFDF5]" />
-                  Còn trống
+                  Còn trống ({freeBeds})
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-[2px] bg-[#B8142C]" />
-                  Đang chọn
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-[2px] bg-[#E2E6EC]" />
-                  Đã có người
+                  <span className="h-3 w-3 rounded-[2px] bg-[#14191F]" />
+                  Đã đăng ký ({Math.min(room.current_count, room.capacity)})
                 </span>
               </div>
             </div>
 
             {room.capacity > 0 ? (
-              <div className="cutaway-paper border border-[#CBD2DC] rounded-md p-4 sm:p-6">
-                {/* Architectural Room Frame: Door on left, Window on right */}
-                <div className="mb-4 flex items-center justify-between text-xs font-medium text-[#5C6672]">
-                  <span className="border-l-2 border-[#14191F] pl-2">Cửa ra vào hành lang</span>
-                  <span className="border-r-2 border-[#14191F] pr-2">Cửa sổ / Ban công</span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="cutaway-paper border border-[#CBD2DC] rounded-md p-4 sm:p-5">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
                   {Array.from({ length: room.capacity }).map((_, idx) => {
                     const occupied = idx < room.current_count;
-                    const isPicked = selectedBedIdx === idx;
-                    const bedDisabled = occupied || isDisabled;
-
                     return (
-                      <button
+                      <div
                         key={idx}
-                        type="button"
-                        disabled={bedDisabled}
-                        onClick={() => setSelectedBedIdx(idx)}
                         className={cn(
-                          "flex flex-col justify-between rounded-md border p-3.5 text-left transition-colors min-h-[84px]",
+                          "flex items-center gap-2 rounded-md border px-3 py-2.5 text-xs font-medium",
                           occupied
-                            ? "cursor-not-allowed border-[#E2E6EC] bg-[#F4F5F7] text-[#85909E]"
-                            : isPicked
-                            ? "border-2 border-[#B8142C] bg-[#B8142C] text-white"
-                            : isDisabled
-                            ? "cursor-not-allowed border-[#E2E6EC] bg-white text-[#85909E]"
-                            : "border-[#166534] bg-[#ECFDF5] text-[#14191F] hover:border-[#14191F]"
+                            ? "border-[#14191F] bg-[#14191F] text-white"
+                            : isLocked || isMaintenance
+                            ? "border-[#CBD2DC] bg-[#F1F3F5] text-[#5C6672]"
+                            : "border-[#166534] bg-[#ECFDF5] text-[#166534]"
                         )}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-display text-base font-bold tabular-nums">
-                            G{idx + 1}
-                          </span>
-                          {isPicked ? (
-                            <Check className="h-4 w-4 text-white" />
-                          ) : (
-                            <BedDouble
-                              className={cn(
-                                "h-4 w-4",
-                                occupied ? "text-[#94A3B8]" : "text-[#166534]"
-                              )}
-                            />
-                          )}
-                        </div>
-                        <span
-                          className={cn(
-                            "mt-2 text-xs font-medium",
-                            occupied
-                              ? "text-[#85909E]"
-                              : isPicked
-                              ? "text-white/90"
-                              : "text-[#166534]"
-                          )}
-                        >
-                          {occupied ? "Đã có người" : isPicked ? "Đang chọn" : "Giường trống"}
-                        </span>
-                      </button>
+                        <BedDouble className="h-4 w-4 shrink-0" />
+                        <span>{occupied ? "Đã có người" : "Còn trống"}</span>
+                      </div>
                     );
                   })}
                 </div>
               </div>
             ) : (
-              <div className="border border-[#E2E6EC] bg-[#F4F5F7] p-6 text-sm text-[#5C6672]">
+              <div className="border border-[#E2E6EC] bg-[#F4F5F7] p-5 text-sm text-[#5C6672]">
                 Phòng này hiện đang tạm ngừng tiếp nhận sinh viên để bảo trì.
               </div>
             )}
@@ -299,9 +250,14 @@ export function RoomDetailView({
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#5C6672]">Giường đã chọn</dt>
-                <dd className="font-semibold text-[#B8142C]">
-                  {selectedBedCode ?? (isDisabled ? "Không khả dụng" : "Chưa chọn giường")}
+                <dt className="text-[#5C6672]">Tình trạng chỗ</dt>
+                <dd
+                  className={cn(
+                    "font-semibold tabular-nums",
+                    status === "AVAILABLE" ? "text-[#166534]" : isFull ? "text-[#B8142C]" : "text-[#5C6672]"
+                  )}
+                >
+                  {isDisabled ? statusText : `Còn ${freeBeds} / ${room.capacity} chỗ`}
                 </dd>
               </div>
               <div className="flex justify-between gap-2 border-t border-[#E2E6EC] pt-3">
@@ -316,7 +272,7 @@ export function RoomDetailView({
             <button
               type="button"
               disabled={isDisabled}
-              onClick={() => onConfirmBooking(room, selectedBedCode)}
+              onClick={() => onConfirmBooking(room)}
               className={cn(
                 "flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors",
                 isDisabled
@@ -359,13 +315,13 @@ export function RoomDetailView({
               <span className="font-sans text-xs font-normal text-[#5C6672]"> / tháng</span>
             </p>
             <p className="truncate text-xs text-[#5C6672]">
-              {room.room_code} · {selectedBedCode ?? statusText}
+              Phòng {room.room_code} · {statusText}
             </p>
           </div>
           <button
             type="button"
             disabled={isDisabled}
-            onClick={() => onConfirmBooking(room, selectedBedCode)}
+            onClick={() => onConfirmBooking(room)}
             className={cn(
               "min-h-[44px] shrink-0 rounded-md px-5 text-sm font-semibold transition-colors",
               isDisabled

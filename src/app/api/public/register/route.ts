@@ -115,15 +115,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const rawPreferredBed = data.extra_data?.preferred_bed;
-    const preferredBed =
-      typeof rawPreferredBed === "string" && rawPreferredBed.trim()
-        ? rawPreferredBed.trim().slice(0, 30)
-        : null;
-    if (preferredBed) {
-      sanitizedExtra.preferred_bed = preferredBed;
-    }
-
     const { data: rpcRes, error: rpcErr } = await supabase.rpc("register_dorm_room", {
       p_room_id: data.room_id,
       p_student_code: data.student_code,
@@ -180,7 +171,6 @@ export async function POST(request: NextRequest) {
           fullName: data.full_name,
           gender: data.gender,
           roomCode: result.room_code,
-          preferredBed,
           extraSummary,
         });
       } catch (notifyErr) {

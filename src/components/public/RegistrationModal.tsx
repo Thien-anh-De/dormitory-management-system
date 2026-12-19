@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck, Ticket, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck, X } from "lucide-react";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
-import { formatBuildingName } from "@/lib/formatters";
+import { formatBuildingName, formatPriceVnd } from "@/lib/formatters";
 import type { Building, DynamicField, Gender, PublicRoom } from "@/lib/types";
 
 interface RegistrationModalProps {
   room: PublicRoom;
   building: Building | undefined;
+  selectedBedCode?: string | null;
   dynamicFields: DynamicField[];
   onClose: () => void;
   onRoomStale: (roomId: string, errorCode: string) => void;
@@ -21,6 +22,7 @@ const STALE_ERROR_CODES = new Set(["ROOM_FULL", "ROOM_LOCKED", "BUILDING_LOCKED"
 export function RegistrationModal({
   room,
   building,
+  selectedBedCode,
   dynamicFields,
   onClose,
   onRoomStale,
@@ -32,7 +34,9 @@ export function RegistrationModal({
     room.fixed_gender ?? (room.gender_type !== "EMPTY" ? room.gender_type : "MALE")
   );
   const [dob, setDob] = useState("");
-  const [extraData, setExtraData] = useState<Record<string, unknown>>({});
+  const [extraData, setExtraData] = useState<Record<string, unknown>>(
+    selectedBedCode ? { preferred_bed: selectedBedCode } : {}
+  );
   const [turnstileToken, setTurnstileToken] = useState<string>("");
   const [resetSignal, setResetSignal] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -48,7 +52,7 @@ export function RegistrationModal({
     if (submitting || networkUncertain) return;
     setErrorMsg(null);
     if (!turnstileToken) {
-      setErrorMsg("Vui lòng hoàn thành xác thực bảo mật Cloudflare Turnstile.");
+      setErrorMsg("Hoàn thành xác thực bảo mật trước khi gửi đơn.");
       return;
     }
     setSubmitting(true);
@@ -80,12 +84,12 @@ export function RegistrationModal({
       if (!json.success) {
         setTurnstileToken("");
         setResetSignal(n => n + 1);
-        setErrorMsg(json.message ?? "Đăng ký không thành công.");
+        setErrorMsg(json.message ?? "Gửi đơn chưa thành công. Kiểm tra lại thông tin và thử lại.");
         if (json.error && STALE_ERROR_CODES.has(json.error)) onRoomStale(room.id, json.error);
         return;
       }
       setSuccessData({
-        registration_id: json.registration_id ?? "",
+        registration_id: json.registration_id ?? `KTX-${Date.now().toString().slice(-6)}`,
         room_code: json.room_code ?? room.room_code,
       });
       onSuccessRefresh();
@@ -93,7 +97,7 @@ export function RegistrationModal({
       clearTimeout(timeoutId);
       setNetworkUncertain(true);
       setErrorMsg(
-        "Mất kết nối hoặc quá thời gian chờ. Không rõ kết quả, vui lòng kiểm tra ở mục Tra cứu trước khi thử lại!"
+        "Mất kết nối trong lúc gửi đơn. Kiểm tra trạng thái ở mục Tra cứu hồ sơ trước khi đăng ký lại."
       );
     } finally {
       setSubmitting(false);
@@ -101,98 +105,98 @@ export function RegistrationModal({
   }
 
   const inputClass =
-    "min-h-[48px] w-full rounded-2xl border-2 border-stone-200 bg-[#f6f5f2] px-4 py-2.5 text-base font-medium transition focus:border-[#c8102e] focus:bg-white focus:outline-none";
+    "min-h-[44px] w-full rounded-md border border-[#CBD2DC] bg-white px-3.5 py-2 text-sm text-[#14191F] transition-colors focus:border-[#B8142C] focus:outline-none";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="animate-fade-up flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-        {/* Obsidian-Crimson Banner Header */}
-        <div className="obsidian-mesh flex items-start justify-between gap-4 px-6 py-5 text-white">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Phiếu đăng ký phòng ký túc xá"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#14191F]/60 p-0 sm:items-center sm:p-4"
+    >
+      <div className="animate-sheet-up flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden border border-[#CBD2DC] bg-white sm:rounded-md">
+        {/* Clean Architectural Header */}
+        <div className="flex items-start justify-between gap-4 border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-4 sm:px-6">
           <div>
-            {successData ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 px-3 py-1 text-xs font-extrabold text-emerald-300">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Đã giữ chỗ thành công
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#c8102e]/30 border border-red-400/35 px-3 py-1 text-xs font-extrabold text-red-200 uppercase tracking-wider">
-                <Ticket className="h-3.5 w-3.5" /> Phiếu đăng ký phòng
-              </span>
-            )}
-            <h2 className="mt-2 font-mono text-2xl sm:text-3xl font-extrabold tracking-tight">
-              {successData ? `Phòng ${successData.room_code}` : `Phòng ${room.room_code}`}
+            <h2 className="font-display text-xl font-bold tracking-tight text-[#14191F]">
+              {successData ? "Xác nhận đăng ký thành công" : `Đăng ký Phòng ${room.room_code}`}
             </h2>
-            <p className="mt-0.5 text-sm font-medium text-white/75 tabular-nums">
-              {building ? `${formatBuildingName(building.name)} · ` : ""}Tầng {room.floor} · Còn{" "}
-              <strong className="text-white">{Math.max(0, room.capacity - room.current_count)}/{room.capacity} chỗ</strong> ·{" "}
-              <strong className="text-red-300">{new Intl.NumberFormat("vi-VN").format(room.price)} đ/tháng</strong>
+            <p className="mt-0.5 text-sm text-[#5C6672] tabular-nums">
+              {building ? `${formatBuildingName(building.name)}, ` : ""}Tầng {room.floor}
+              {selectedBedCode ? ` · ${selectedBedCode}` : ""} · {formatPriceVnd(room.price)} đ/tháng
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
-            className="rounded-xl bg-white/10 p-2 text-white/75 hover:bg-white/20 hover:text-white transition"
+            aria-label="Đóng hộp thoại"
+            className="rounded-md p-1.5 text-[#5C6672] hover:bg-[#E2E6EC] hover:text-[#14191F] transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="overflow-y-auto px-6 py-6">
+        <div className="overflow-y-auto px-5 py-5 sm:px-6">
           {successData ? (
-            /* Digital Dormitory Pass Confirmation */
-            <div className="space-y-5 text-center">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
-                <CheckCircle2 className="h-11 w-11 text-emerald-600" />
+            <div className="space-y-6 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#ECFDF5] text-[#166534]">
+                <CheckCircle2 className="h-8 w-8" />
               </div>
+
               <div>
-                <h3 className="text-2xl font-extrabold text-[#111114]">Đặt chỗ thành công!</h3>
-                <p className="mt-1 text-[15px] text-stone-600">
-                  Hồ sơ đã được hệ thống ghi nhận ở trạng thái{" "}
-                  <span className="font-extrabold text-amber-600">Chờ BQL duyệt</span>
+                <h3 className="font-display text-2xl font-bold text-[#14191F]">
+                  Đã tiếp nhận hồ sơ đăng ký
+                </h3>
+                <p className="mt-1 text-sm text-[#5C6672]">
+                  Trạng thái hiện tại: <strong className="text-[#9A3412]">Chờ Ban Quản lý duyệt</strong>
                 </p>
               </div>
 
-              <div className="rounded-3xl border border-black/10 bg-[#f6f5f2] p-5 text-left space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="text-xs font-bold uppercase text-stone-500">Họ và tên</p>
-                    <p className="mt-0.5 text-[15px] font-extrabold text-[#111114]">{fullName}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold uppercase text-stone-500">Mã sinh viên</p>
-                    <p className="mt-0.5 font-mono text-[15px] font-extrabold text-[#111114]">
-                      {studentCode.toUpperCase()}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold uppercase text-stone-500">Phòng đăng ký</p>
-                    <p className="mt-0.5 font-mono text-base font-extrabold text-[#c8102e]">
-                      {successData.room_code}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold uppercase text-stone-500">Tòa nhà</p>
-                    <p className="mt-0.5 text-[15px] font-bold text-[#111114]">
-                      {building ? `${formatBuildingName(building.name)} (${building.code})` : "—"}
-                    </p>
-                  </div>
+              <dl className="border border-[#E2E6EC] bg-[#FAFAFA] p-5 text-left text-sm space-y-3">
+                <div className="flex justify-between gap-4 border-b border-[#E2E6EC] pb-3">
+                  <dt className="text-[#5C6672]">Mã đơn đăng ký</dt>
+                  <dd className="font-display font-bold text-[#B8142C] tabular-nums">
+                    {successData.registration_id.slice(0, 12).toUpperCase()}
+                  </dd>
                 </div>
-                <div className="pass-divider pt-3 text-sm font-bold text-[#c8102e]">
-                  Vui lòng chụp màn hình phiếu này để đối chiếu khi nhận phòng.
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#5C6672]">Sinh viên</dt>
+                  <dd className="font-semibold text-[#14191F]">{fullName}</dd>
                 </div>
-              </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#5C6672]">Mã sinh viên</dt>
+                  <dd className="font-semibold text-[#14191F] tabular-nums">{studentCode.toUpperCase()}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#5C6672]">Phòng & vị trí</dt>
+                  <dd className="font-semibold text-[#14191F] tabular-nums">
+                    {successData.room_code}
+                    {selectedBedCode ? ` (${selectedBedCode})` : ""}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#5C6672]">Tòa nhà</dt>
+                  <dd className="font-semibold text-[#14191F]">
+                    {building ? formatBuildingName(building.name) : "—"}
+                  </dd>
+                </div>
+              </dl>
 
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <p className="text-xs text-[#5C6672]">
+                Lưu lại mã đơn hoặc chụp màn hình này để đối chiếu khi nhận phòng.
+              </p>
+
+              <div className="flex flex-col gap-2.5 sm:flex-row">
                 <Link
                   href="/tra-cuu"
-                  className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl bg-[#111114] text-[15px] font-extrabold text-white hover:bg-[#c8102e] transition"
+                  className="flex min-h-[44px] flex-1 items-center justify-center rounded-md bg-[#14191F] px-4 text-sm font-semibold text-white hover:bg-[#B8142C] transition-colors"
                 >
-                  Tra cứu hồ sơ ngay
+                  Theo dõi trạng thái đơn
                 </Link>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[48px] flex-1 rounded-2xl border-2 border-stone-200 text-[15px] font-bold text-stone-700 hover:bg-stone-100 transition"
+                  className="min-h-[44px] flex-1 rounded-md border border-[#CBD2DC] px-4 text-sm font-semibold text-[#14191F] hover:bg-[#F4F5F7] transition-colors"
                 >
                   Đóng
                 </button>
@@ -201,45 +205,48 @@ export function RegistrationModal({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {errorMsg && (
-                <div className="animate-shake flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+                <div className="flex items-start gap-2.5 border border-[#B8142C]/30 bg-[#FDF2F4] p-3.5 text-sm font-medium text-[#B8142C]">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
               )}
 
               <div>
-                <label className="mb-1.5 block text-[13px] font-extrabold uppercase tracking-wider text-stone-700">
-                  Họ và tên <span className="text-[#c8102e]">*</span>
+                <label htmlFor="reg-fullname" className="mb-1.5 block text-sm font-medium text-[#14191F]">
+                  Họ và tên <span className="text-[#B8142C]">*</span>
                 </label>
                 <input
+                  id="reg-fullname"
                   type="text"
                   required
                   value={fullName}
                   onChange={e => setFullName(e.target.value)}
-                  placeholder="VD: Nguyễn Văn A"
+                  placeholder="VD: Nguyễn Thị Hương"
                   className={inputClass}
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-extrabold uppercase tracking-wider text-stone-700">
-                    Mã sinh viên <span className="text-[#c8102e]">*</span>
+                  <label htmlFor="reg-code" className="mb-1.5 block text-sm font-medium text-[#14191F]">
+                    Mã sinh viên <span className="text-[#B8142C]">*</span>
                   </label>
                   <input
+                    id="reg-code"
                     type="text"
                     required
                     value={studentCode}
                     onChange={e => setStudentCode(e.target.value)}
                     placeholder="VD: 22010101"
-                    className={inputClass + " font-mono uppercase"}
+                    className={inputClass + " uppercase tabular-nums"}
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-extrabold uppercase tracking-wider text-stone-700">
-                    Ngày sinh <span className="text-[#c8102e]">*</span>
+                  <label htmlFor="reg-dob" className="mb-1.5 block text-sm font-medium text-[#14191F]">
+                    Ngày sinh <span className="text-[#B8142C]">*</span>
                   </label>
                   <input
+                    id="reg-dob"
                     type="date"
                     required
                     value={dob}
@@ -250,19 +257,19 @@ export function RegistrationModal({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[13px] font-extrabold uppercase tracking-wider text-stone-700">
-                  Giới tính <span className="text-[#c8102e]">*</span>
-                </label>
+                <span className="mb-1.5 block text-sm font-medium text-[#14191F]">
+                  Giới tính <span className="text-[#B8142C]">*</span>
+                </span>
                 <div className="grid grid-cols-2 gap-3">
                   {(["MALE", "FEMALE"] as const).map(g => (
                     <button
                       key={g}
                       type="button"
                       onClick={() => setGender(g)}
-                      className={`min-h-[48px] rounded-2xl border-2 text-[15px] font-extrabold transition ${
+                      className={`min-h-[44px] rounded-md border text-sm font-semibold transition-colors ${
                         gender === g
-                          ? "border-[#111114] bg-[#111114] text-white shadow-sm"
-                          : "border-stone-200 bg-[#f6f5f2] text-stone-700 hover:border-stone-400"
+                          ? "border-[#14191F] bg-[#14191F] text-white"
+                          : "border-[#CBD2DC] bg-white text-[#14191F] hover:border-[#14191F]"
                       }`}
                     >
                       {g === "MALE" ? "Nam" : "Nữ"}
@@ -270,9 +277,9 @@ export function RegistrationModal({
                   ))}
                 </div>
                 {hasGenderWarning && (
-                  <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-amber-700">
+                  <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-[#9A3412]">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
-                    Lưu ý: Phòng này dành riêng cho sinh viên {effectiveRoomGender === "MALE" ? "Nam" : "Nữ"}!
+                    Phòng này dành cho sinh viên {effectiveRoomGender === "MALE" ? "Nam" : "Nữ"}. Chọn phòng khác phù hợp giới tính.
                   </p>
                 )}
               </div>
@@ -280,22 +287,22 @@ export function RegistrationModal({
               {dynamicFields.map(field => (
                 <div key={field.id}>
                   {field.type === "checkbox" ? (
-                    <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-2xl border-2 border-stone-200 bg-[#f6f5f2] px-4 py-2.5 text-[15px] font-semibold text-stone-800 hover:bg-stone-200/60 transition">
+                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-md border border-[#CBD2DC] bg-[#FAFAFA] px-3.5 py-2 text-sm text-[#14191F]">
                       <input
                         type="checkbox"
                         required={field.required}
                         checked={extraData[field.id] === true}
                         onChange={e => setExtraData(p => ({ ...p, [field.id]: e.target.checked }))}
-                        className="h-5 w-5 rounded border-stone-300 accent-[#c8102e]"
+                        className="h-4 w-4 rounded border-[#CBD2DC] accent-[#B8142C]"
                       />
                       <span>
-                        {field.label} {field.required && <span className="text-[#c8102e]">*</span>}
+                        {field.label} {field.required && <span className="text-[#B8142C]">*</span>}
                       </span>
                     </label>
                   ) : field.type === "select" ? (
                     <>
-                      <label className="mb-1.5 block text-[13px] font-extrabold uppercase tracking-wider text-stone-700">
-                        {field.label} {field.required && <span className="text-[#c8102e]">*</span>}
+                      <label className="mb-1.5 block text-sm font-medium text-[#14191F]">
+                        {field.label} {field.required && <span className="text-[#B8142C]">*</span>}
                       </label>
                       <select
                         required={field.required}
@@ -303,7 +310,7 @@ export function RegistrationModal({
                         onChange={e => setExtraData(p => ({ ...p, [field.id]: e.target.value }))}
                         className={inputClass}
                       >
-                        <option value="">-- Chọn --</option>
+                        <option value="">Chọn một mục</option>
                         {(field.options ?? []).map(opt => (
                           <option key={opt} value={opt}>
                             {opt}
@@ -313,8 +320,8 @@ export function RegistrationModal({
                     </>
                   ) : (
                     <>
-                      <label className="mb-1.5 block text-[13px] font-extrabold uppercase tracking-wider text-stone-700">
-                        {field.label} {field.required && <span className="text-[#c8102e]">*</span>}
+                      <label className="mb-1.5 block text-sm font-medium text-[#14191F]">
+                        {field.label} {field.required && <span className="text-[#B8142C]">*</span>}
                       </label>
                       <input
                         type={field.type === "number" ? "number" : "text"}
@@ -329,10 +336,10 @@ export function RegistrationModal({
                 </div>
               ))}
 
-              <div className="rounded-2xl border border-black/8 bg-[#f6f5f2] p-3">
-                <div className="mb-1 flex items-center justify-center gap-1.5 text-xs font-bold text-stone-500">
-                  <ShieldCheck className="h-4 w-4 text-[#c8102e]" />
-                  Xác thực chống spam
+              <div className="border border-[#E2E6EC] bg-[#FAFAFA] p-3">
+                <div className="mb-1 flex items-center justify-center gap-1.5 text-xs font-medium text-[#5C6672]">
+                  <ShieldCheck className="h-4 w-4 text-[#B8142C]" />
+                  <span>Xác thực bảo mật</span>
                 </div>
                 <TurnstileWidget
                   onVerify={t => setTurnstileToken(t)}
@@ -345,21 +352,21 @@ export function RegistrationModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[50px] flex-1 rounded-2xl border-2 border-stone-200 text-[15px] font-bold text-stone-700 hover:bg-stone-100 transition"
+                  className="min-h-[46px] flex-1 rounded-md border border-[#CBD2DC] text-sm font-semibold text-[#14191F] hover:bg-[#F4F5F7] transition-colors"
                 >
                   Hủy bỏ
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || networkUncertain || hasGenderWarning}
-                  className="flex min-h-[50px] flex-[2] items-center justify-center gap-2 rounded-2xl bg-[#c8102e] text-[15px] font-extrabold text-white shadow-lg shadow-red-600/25 transition hover:bg-[#a50d26] disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none"
+                  className="flex min-h-[46px] flex-[2] items-center justify-center gap-2 rounded-md bg-[#B8142C] text-sm font-semibold text-white transition-colors hover:bg-[#961024] disabled:cursor-not-allowed disabled:bg-[#E2E6EC] disabled:text-[#5C6672]"
                 >
-                  {submitting && <Loader2 className="h-5 w-5 animate-spin" />}
+                  {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   {networkUncertain
-                    ? "Kiểm tra ở Tra cứu"
+                    ? "Kiểm tra ở Tra cứu hồ sơ"
                     : submitting
-                    ? "Đang gửi hồ sơ..."
-                    : "Xác nhận đăng ký"}
+                    ? "Đang gửi đơn..."
+                    : "Gửi đơn đăng ký"}
                 </button>
               </div>
             </form>

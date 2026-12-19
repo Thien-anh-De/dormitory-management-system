@@ -94,10 +94,10 @@ interface ContractRow {
 }
 
 const CONTRACT_STATUS_BADGE: Record<string, { label: string; cls: string }> = {
-  ACTIVE: { label: "Đang hiệu lực", cls: "bg-emerald-100 text-emerald-800" },
-  DRAFT: { label: "Bản nháp", cls: "bg-amber-100 text-amber-800" },
-  EXPIRED: { label: "Hết hạn", cls: "bg-stone-200 text-stone-700" },
-  TERMINATED: { label: "Đã thanh lý", cls: "bg-red-100 text-red-800" },
+  ACTIVE: { label: "Đang hiệu lực", cls: "border border-[#BBF7D0] bg-[#ECFDF5] text-[#166534]" },
+  DRAFT: { label: "Bản nháp", cls: "border border-[#FDBA74] bg-[#FFF7ED] text-[#9A3412]" },
+  EXPIRED: { label: "Hết hạn", cls: "border border-[#CBD2DC] bg-[#F1F3F5] text-[#475569]" },
+  TERMINATED: { label: "Đã thanh lý", cls: "border border-[#F2BFC7] bg-[#FDF2F4] text-[#B8142C]" },
 };
 
 function defaultStartEndDates() {
@@ -441,15 +441,17 @@ function AdminContractsInner() {
   const previewTemplateObjSelected = templates.find((t) => t.id === previewTemplateId) ?? defaultTemplate;
 
   const inputClass =
-    "min-h-[44px] w-full rounded-2xl border border-black/15 bg-[#f6f5f2] px-3.5 text-[15px] font-medium focus:border-[#c8102e] focus:bg-white focus:outline-none";
+    "h-10 w-full rounded-md border border-[#CBD2DC] bg-white px-3 text-sm text-[#14191F] focus:border-[#B8142C] focus:outline-none";
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-4 pb-20">
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed right-5 top-20 z-50 animate-fade-up rounded-2xl px-5 py-3.5 text-sm font-extrabold shadow-2xl ${
-            toast.type === "ok" ? "bg-emerald-600 text-white" : "bg-[#c8102e] text-white"
+          className={`fixed right-5 top-20 z-50 border px-4 py-2.5 text-sm font-semibold ${
+            toast.type === "ok"
+              ? "border-[#BBF7D0] bg-[#ECFDF5] text-[#166534]"
+              : "border-[#F2BFC7] bg-[#FDF2F4] text-[#B8142C]"
           }`}
         >
           {toast.text}
@@ -458,17 +460,17 @@ function AdminContractsInner() {
 
       {/* Migration Notice */}
       {migrationRequired && (
-        <div className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950">
+        <div className="border border-[#FDBA74] bg-[#FFF7ED] p-4 text-[#9A3412]">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
             <div className="space-y-1 text-sm">
-              <p className="text-base font-extrabold">Cần chạy SQL Migration 004 trên Supabase để kích hoạt module Hợp đồng</p>
+              <p className="font-semibold">Cần chạy SQL Migration 004 trên Supabase để bật mục Hợp đồng</p>
               <p>
-                Mở <strong>Supabase Dashboard → SQL Editor</strong>, dán toàn bộ nội dung file{" "}
-                <code className="rounded bg-amber-200/70 px-1.5 py-0.5 font-mono font-bold">
+                Mở Supabase Dashboard → SQL Editor, chạy file{" "}
+                <code className="rounded bg-white px-1.5 py-0.5 text-xs font-semibold">
                   supabase/migrations/004_contracts_and_room_transfer.sql
                 </code>{" "}
-                và bấm <strong>Run</strong>, sau đó tải lại trang này.
+                rồi tải lại trang này.
               </p>
             </div>
           </div>
@@ -476,22 +478,17 @@ function AdminContractsInner() {
       )}
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111114]">
-            Quản lý Hợp đồng Nội trú KTX
-          </h1>
-          <p className="mt-1 text-[15px] text-stone-500">
-            Quản lý hợp đồng sinh viên, import mẫu Word (.docx) / HTML và in hàng loạt khổ A4 tự động điền dữ liệu.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-[#5C6672]">
+          Quản lý hợp đồng nội trú, nhập mẫu Word/HTML và in hợp đồng khổ A4 điền sẵn dữ liệu.
+        </p>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={migrationRequired}
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-[#c8102e] px-4 text-sm font-extrabold text-white shadow-md shadow-red-600/20 hover:bg-[#a50d26] disabled:opacity-50 transition"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#B8142C] px-3.5 text-sm font-semibold text-white hover:bg-[#961024] disabled:opacity-50 transition-colors"
           >
             <Plus className="h-4 w-4" /> Tạo hợp đồng
           </button>
@@ -500,7 +497,7 @@ function AdminContractsInner() {
             type="button"
             disabled={migrationRequired}
             onClick={() => setShowBulkModal(true)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-[#111114] px-4 text-sm font-extrabold text-white hover:bg-stone-800 disabled:opacity-50 transition"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#CBD2DC] bg-white px-3 text-sm font-medium text-[#14191F] hover:border-[#14191F] disabled:opacity-50 transition-colors"
           >
             <Layers className="h-4 w-4" /> Tạo hàng loạt
           </button>
@@ -508,59 +505,59 @@ function AdminContractsInner() {
           <button
             type="button"
             onClick={() => setActiveTab("TEMPLATES")}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#c8102e] bg-white px-4 text-sm font-extrabold text-[#c8102e] hover:bg-red-50 transition"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#CBD2DC] bg-white px-3 text-sm font-medium text-[#B8142C] hover:border-[#B8142C] transition-colors"
           >
-            <FileUp className="h-4 w-4" /> Import mẫu hợp đồng
+            <FileUp className="h-4 w-4" /> Nhập mẫu hợp đồng
           </button>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="inline-flex rounded-2xl bg-white p-1.5 border border-black/10 shadow-xs">
+      <div className="inline-flex rounded-md border border-[#CBD2DC] bg-white p-0.5">
         <button
           type="button"
           onClick={() => setActiveTab("CONTRACTS")}
-          className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold transition ${
-            activeTab === "CONTRACTS" ? "bg-[#111114] text-white" : "text-stone-600 hover:bg-stone-100"
+          className={`inline-flex h-8 items-center gap-1.5 rounded px-3.5 text-sm font-medium transition-colors ${
+            activeTab === "CONTRACTS" ? "bg-[#14191F] text-white" : "text-[#5C6672] hover:text-[#14191F]"
           }`}
         >
-          <FileSignature className="h-4 w-4" /> Danh sách Hợp đồng ({contracts.length})
+          <FileSignature className="h-4 w-4" /> Danh sách hợp đồng ({contracts.length})
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("TEMPLATES")}
-          className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold transition ${
-            activeTab === "TEMPLATES" ? "bg-[#c8102e] text-white" : "text-stone-600 hover:bg-stone-100"
+          className={`inline-flex h-8 items-center gap-1.5 rounded px-3.5 text-sm font-medium transition-colors ${
+            activeTab === "TEMPLATES" ? "bg-[#14191F] text-white" : "text-[#5C6672] hover:text-[#14191F]"
           }`}
         >
-          <FileUp className="h-4 w-4" /> Mẫu Hợp đồng & Import ({templates.length})
+          <FileUp className="h-4 w-4" /> Mẫu hợp đồng ({templates.length})
         </button>
       </div>
 
       {activeTab === "CONTRACTS" ? (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* KPIs */}
-          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-            <div className="bento-card rounded-3xl p-4 sm:p-5">
-              <p className="text-xs font-extrabold uppercase text-stone-400">Tổng hợp đồng</p>
-              <p className="mt-1 font-mono text-3xl font-extrabold text-[#111114]">{kpi.total}</p>
+          <div className="arch-panel grid grid-cols-2 divide-x divide-y divide-[#E2E6EC] lg:grid-cols-4 lg:divide-y-0">
+            <div className="p-4">
+              <p className="text-xs font-medium text-[#5C6672]">Tổng hợp đồng</p>
+              <p className="mt-1 font-display text-2xl font-bold text-[#14191F] tabular-nums">{kpi.total}</p>
             </div>
-            <div className="bento-card rounded-3xl p-4 sm:p-5">
-              <p className="text-xs font-extrabold uppercase text-stone-400">Đang hiệu lực</p>
-              <p className="mt-1 font-mono text-3xl font-extrabold text-emerald-600">{kpi.active}</p>
+            <div className="p-4">
+              <p className="text-xs font-medium text-[#5C6672]">Đang hiệu lực</p>
+              <p className="mt-1 font-display text-2xl font-bold text-[#166534] tabular-nums">{kpi.active}</p>
             </div>
-            <div className="bento-card rounded-3xl p-4 sm:p-5">
-              <p className="text-xs font-extrabold uppercase text-stone-400">Bản nháp</p>
-              <p className="mt-1 font-mono text-3xl font-extrabold text-amber-600">{kpi.draft}</p>
+            <div className="p-4">
+              <p className="text-xs font-medium text-[#5C6672]">Bản nháp</p>
+              <p className="mt-1 font-display text-2xl font-bold text-[#9A3412] tabular-nums">{kpi.draft}</p>
             </div>
-            <div className="bento-card rounded-3xl p-4 sm:p-5">
-              <p className="text-xs font-extrabold uppercase text-stone-400">Đã thanh lý / Hết hạn</p>
-              <p className="mt-1 font-mono text-3xl font-extrabold text-stone-500">{kpi.closed}</p>
+            <div className="p-4">
+              <p className="text-xs font-medium text-[#5C6672]">Đã thanh lý / Hết hạn</p>
+              <p className="mt-1 font-display text-2xl font-bold text-[#475569] tabular-nums">{kpi.closed}</p>
             </div>
           </div>
 
           {/* Filter Bar */}
-          <div className="bento-card grid grid-cols-1 gap-3 rounded-3xl p-4 sm:grid-cols-3">
+          <div className="arch-panel grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
               <input
@@ -589,49 +586,49 @@ function AdminContractsInner() {
           </div>
 
           {/* Contracts Table */}
-          <div className="bento-card overflow-x-auto rounded-3xl">
+          <div className="arch-panel overflow-x-auto">
             {loading ? (
-              <div className="flex items-center justify-center p-14 text-stone-500 font-semibold">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#c8102e]" /> Đang tải danh sách hợp đồng...
+              <div className="flex items-center justify-center p-12 text-sm text-[#5C6672]">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#B8142C]" /> Đang tải danh sách hợp đồng...
               </div>
             ) : contracts.length === 0 ? (
-              <div className="p-14 text-center text-stone-500">
-                <FileSignature className="mx-auto mb-3 h-10 w-10 text-stone-300" />
-                <p className="text-base font-bold text-[#111114]">Chưa có hợp đồng nào</p>
-                <p className="mt-1 text-sm">
-                  Bấm <strong>Tạo hợp đồng</strong> hoặc <strong>Tạo hàng loạt</strong> để sinh hợp đồng cho sinh viên đã duyệt.
+              <div className="p-12 text-center">
+                <FileSignature className="mx-auto mb-2.5 h-8 w-8 text-[#85909E]" />
+                <p className="font-display text-base font-bold text-[#14191F]">Chưa có hợp đồng nào</p>
+                <p className="mt-1 text-sm text-[#5C6672]">
+                  Bấm <strong>Tạo hợp đồng</strong> hoặc <strong>Tạo hàng loạt</strong> để lập hợp đồng cho sinh viên đã duyệt.
                 </p>
               </div>
             ) : (
-              <table className="w-full text-left text-[15px]">
-                <thead className="border-b border-black/10 bg-[#111114] text-xs font-extrabold uppercase tracking-wider text-white">
+              <table className="arch-table w-full text-left text-sm">
+                <thead>
                   <tr>
-                    <th className="px-4 py-4">
+                    <th className="px-4 py-3">
                       <input
                         type="checkbox"
                         checked={selectedIds.size === contracts.length && contracts.length > 0}
                         onChange={(e) =>
                           setSelectedIds(e.target.checked ? new Set(contracts.map((c) => c.id)) : new Set())
                         }
-                        className="h-4 w-4 rounded accent-[#c8102e] cursor-pointer"
+                        className="h-4 w-4 rounded accent-[#B8142C] cursor-pointer"
                       />
                     </th>
-                    <th className="px-4 py-4">Số Hợp đồng</th>
-                    <th className="px-4 py-4">Sinh viên</th>
-                    <th className="px-4 py-4">Phòng / Tòa</th>
-                    <th className="px-4 py-4">Thời hạn</th>
-                    <th className="px-4 py-4">Phí / Cọc</th>
-                    <th className="px-4 py-4">Trạng thái</th>
-                    <th className="px-4 py-4 text-right">In / Thao tác</th>
+                    <th className="px-4 py-3">Số hợp đồng</th>
+                    <th className="px-4 py-3">Sinh viên</th>
+                    <th className="px-4 py-3">Phòng / Tòa</th>
+                    <th className="px-4 py-3">Thời hạn</th>
+                    <th className="px-4 py-3 text-right">Phí / Cọc</th>
+                    <th className="px-4 py-3">Trạng thái</th>
+                    <th className="px-4 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/6">
+                <tbody>
                   {contracts.map((c) => {
-                    const st = CONTRACT_STATUS_BADGE[c.status] ?? { label: c.status, cls: "bg-stone-100 text-stone-700" };
+                    const st = CONTRACT_STATUS_BADGE[c.status] ?? { label: c.status, cls: "border border-[#CBD2DC] bg-[#F1F3F5] text-[#475569]" };
                     const hasDocx = c.contract_templates?.file_type === "DOCX";
                     return (
-                      <tr key={c.id} className="hover:bg-[#f6f5f2]/70 transition">
-                        <td className="px-4 py-3.5">
+                      <tr key={c.id}>
+                        <td className="px-4 py-3">
                           <input
                             type="checkbox"
                             checked={selectedIds.has(c.id)}
@@ -643,44 +640,44 @@ function AdminContractsInner() {
                                 return next;
                               })
                             }
-                            className="h-4 w-4 rounded accent-[#c8102e] cursor-pointer"
+                            className="h-4 w-4 rounded accent-[#B8142C] cursor-pointer"
                           />
                         </td>
-                        <td className="px-4 py-3.5">
-                          <p className="font-mono text-sm font-extrabold text-[#111114]">{c.contract_code}</p>
-                          <p className="text-xs text-stone-500">Ký: {c.signed_at ?? "—"}</p>
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-[#14191F] tabular-nums">{c.contract_code}</p>
+                          <p className="text-xs text-[#5C6672] tabular-nums">Ký: {c.signed_at ?? "—"}</p>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <p className="font-extrabold text-[#111114]">{c.registrations.full_name}</p>
-                          <p className="font-mono text-xs font-semibold text-stone-500">{c.registrations.student_code}</p>
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-[#14191F]">{c.registrations.full_name}</p>
+                          <p className="text-xs text-[#5C6672] tabular-nums">{c.registrations.student_code}</p>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <span className="font-mono font-extrabold text-[#c8102e]">{c.registrations.rooms.room_code}</span>
-                          <p className="text-xs font-medium text-stone-500">{c.registrations.rooms.buildings.name}</p>
+                        <td className="px-4 py-3">
+                          <span className="font-display font-bold text-[#B8142C] tabular-nums">{c.registrations.rooms.room_code}</span>
+                          <p className="text-xs text-[#5C6672]">{c.registrations.rooms.buildings.name}</p>
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-xs font-semibold text-stone-600">
+                        <td className="px-4 py-3 text-xs text-[#5C6672] tabular-nums">
                           <div>{c.start_date}</div>
-                          <div>→ {c.end_date}</div>
+                          <div>đến {c.end_date}</div>
                         </td>
-                        <td className="px-4 py-3.5 text-xs font-semibold">
-                          <div className="text-[#111114] font-bold">
-                            {Number(c.monthly_fee).toLocaleString("vi-VN")}đ/tháng
+                        <td className="px-4 py-3 text-right text-xs tabular-nums">
+                          <div className="font-semibold text-[#14191F]">
+                            {Number(c.monthly_fee).toLocaleString("vi-VN")} đ/th
                           </div>
-                          <div className="text-stone-500">Cọc: {Number(c.deposit_amount).toLocaleString("vi-VN")}đ</div>
+                          <div className="text-[#5C6672]">Cọc {Number(c.deposit_amount).toLocaleString("vi-VN")} đ</div>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold ${st.cls}`}>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex rounded px-2 py-0.5 text-[11px] font-medium ${st.cls}`}>
                             {st.label}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
+                        <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
                           <button
                             type="button"
                             onClick={() => {
                               setPreviewContract(c);
                               setPreviewTemplateId(c.template_id ?? defaultTemplate?.id ?? "");
                             }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-[#111114] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#c8102e] transition"
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-[#CBD2DC] bg-white px-2.5 text-xs font-medium text-[#14191F] hover:border-[#14191F]"
                           >
                             <Printer className="h-3.5 w-3.5" /> Xem & In
                           </button>
@@ -688,7 +685,7 @@ function AdminContractsInner() {
                           {hasDocx && (
                             <a
                               href={`/api/admin/contracts/${c.id}/export`}
-                              className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-extrabold text-blue-700 hover:bg-blue-100"
+                              className="inline-flex h-8 items-center gap-1 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 text-xs font-medium text-[#1D4ED8] hover:bg-[#DBEAFE]"
                               title="Tải file Word (.docx) đã điền sẵn thông tin"
                             >
                               <Download className="h-3.5 w-3.5" /> .docx
@@ -755,7 +752,7 @@ function AdminContractsInner() {
           {/* Left: Import Form + Template List */}
           <div className="space-y-6 lg:col-span-7">
             {/* Import Card */}
-            <form onSubmit={handleImportTemplate} className="bento-card rounded-3xl p-6 space-y-4">
+            <form onSubmit={handleImportTemplate} className="arch-panel p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-extrabold text-[#111114]">Import Mẫu Hợp đồng từ máy tính</h2>
@@ -833,7 +830,7 @@ function AdminContractsInner() {
             </form>
 
             {/* Saved Templates List */}
-            <div className="bento-card rounded-3xl p-6 space-y-4">
+            <div className="arch-panel p-5 space-y-4">
               <h2 className="text-lg font-extrabold text-[#111114]">Danh sách mẫu đã lưu ({templates.length})</h2>
               {templates.length === 0 ? (
                 <p className="text-sm text-stone-500">Chưa có mẫu hợp đồng nào.</p>
@@ -913,7 +910,7 @@ function AdminContractsInner() {
 
           {/* Right: Placeholders Cheatsheet */}
           <div className="lg:col-span-5">
-            <div className="bento-card sticky top-24 rounded-3xl p-6 space-y-4">
+            <div className="arch-panel sticky top-20 p-5 space-y-4">
               <div>
                 <h2 className="text-lg font-extrabold text-[#111114]">Biến tự động trong mẫu hợp đồng</h2>
                 <p className="mt-1 text-sm text-stone-500">
@@ -953,7 +950,7 @@ function AdminContractsInner() {
             onSubmit={handleCreateSingle}
             className="animate-fade-up w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
           >
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-3.5 text-[#14191F]">
               <h3 className="text-lg font-extrabold">Tạo Hợp đồng Nội trú</h3>
               <button type="button" onClick={() => setShowCreateModal(false)} className="rounded-xl bg-white/10 p-1.5">
                 <X className="h-5 w-5" />
@@ -1064,7 +1061,7 @@ function AdminContractsInner() {
             onSubmit={handleCreateBulk}
             className="animate-fade-up w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
           >
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-3.5 text-[#14191F]">
               <h3 className="text-lg font-extrabold">Tạo Hợp đồng Hàng loạt</h3>
               <button type="button" onClick={() => setShowBulkModal(false)} className="rounded-xl bg-white/10 p-1.5">
                 <X className="h-5 w-5" />
@@ -1163,7 +1160,7 @@ function AdminContractsInner() {
       {previewContract && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
           <div className="animate-fade-up flex h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="obsidian-mesh flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-white">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-3.5 text-[#14191F]">
               <div>
                 <p className="font-mono text-xs text-white/65">{previewContract.contract_code}</p>
                 <h3 className="text-lg font-extrabold">
@@ -1232,7 +1229,7 @@ function AdminContractsInner() {
       {previewTemplateObj && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
           <div className="animate-fade-up flex h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-3.5 text-[#14191F]">
               <h3 className="text-lg font-extrabold">Xem trước mẫu: {previewTemplateObj.name}</h3>
               <button type="button" onClick={() => setPreviewTemplateObj(null)} className="rounded-xl bg-white/10 p-1.5">
                 <X className="h-5 w-5" />
@@ -1255,7 +1252,7 @@ function AdminContractsInner() {
             onSubmit={handleSaveEditTemplate}
             className="animate-fade-up flex h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
           >
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-3.5 text-[#14191F]">
               <h3 className="text-lg font-extrabold">Chỉnh sửa nội dung HTML mẫu</h3>
               <button type="button" onClick={() => setEditTemplate(null)} className="rounded-xl bg-white/10 p-1.5">
                 <X className="h-5 w-5" />

@@ -1,33 +1,33 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
+import { Be_Vietnam_Pro, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 
-const beVietnamPro = Be_Vietnam_Pro({
-  variable: "--font-sans-vn",
+const bricolageGrotesque = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["vietnamese", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["500", "600", "700", "800"],
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-mono-vn",
+const beVietnamPro = Be_Vietnam_Pro({
+  variable: "--font-be-vietnam",
   subsets: ["vietnamese", "latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Cổng Đăng Ký Ký Túc Xá — HANU",
-  description: "Hệ thống đăng ký và tra cứu phòng Ký túc xá Trường Đại học Hà Nội",
+  title: "Ký túc xá HANU — Đăng ký phòng nội trú",
+  description: "Hệ thống đăng ký chỗ ở và quản lý nội trú Trường Đại học Hà Nội",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${bricolageGrotesque.variable} ${beVietnamPro.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 text-base leading-relaxed">
+      <body className="min-h-full flex flex-col bg-[#FAFAFA] text-[#14191F] text-base leading-relaxed overflow-x-hidden">
         {children}
       </body>
     </html>

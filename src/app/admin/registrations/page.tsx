@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowDownUp,
   ArrowRightLeft,
   Check,
-  ClipboardList,
   Download,
   FileSpreadsheet,
-  Loader2,
   LogOut,
   Plus,
   Search,
@@ -21,6 +20,16 @@ import {
   exportStudentsByRoom,
   type ExportRegistrationRow,
 } from "@/lib/excel-export";
+import {
+  ADMIN_BTN_APPROVE_CLS,
+  ADMIN_BTN_PRIMARY_CLS,
+  ADMIN_BTN_SECONDARY_CLS,
+  ADMIN_INPUT_CLS,
+  REG_STATUS_META,
+  type RegSemanticKey,
+} from "@/lib/admin-ui";
+import { formatBuildingName } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
 
 interface Wave {
   id: string;
@@ -28,52 +37,46 @@ interface Wave {
   is_active: boolean;
 }
 
-const STATUS_LABEL: Record<string, { text: string; cls: string; dot: string }> = {
-  PENDING: {
-    text: "Chờ duyệt",
-    cls: "bg-amber-100 text-amber-900",
-    dot: "bg-amber-500",
-  },
-  APPROVED: {
-    text: "Đã duyệt",
-    cls: "bg-emerald-100 text-emerald-900",
-    dot: "bg-emerald-600",
-  },
-  REJECTED: {
-    text: "Từ chối",
-    cls: "bg-red-100 text-red-900",
-    dot: "bg-[#c8102e]",
-  },
-  CHECKED_OUT: {
-    text: "Đã trả phòng",
-    cls: "bg-stone-200 text-stone-700",
-    dot: "bg-stone-500",
-  },
-};
+interface RegistrationItem extends ExportRegistrationRow {
+  reject_reason?: string | null;
+}
+
+const STATUS_TABS = [
+  { key: "ALL", label: "Tất cả" },
+  { key: "PENDING", label: "Chờ duyệt" },
+  { key: "APPROVED", label: "Đã duyệt" },
+  { key: "REJECTED", label: "Từ chối" },
+  { key: "CHECKED_OUT", label: "Đã trả phòng" },
+] as const;
 
 export default function AdminRegistrationsPage() {
-  const [regs, setRegs] = useState<ExportRegistrationRow[]>([]);
+  const [regs, setRegs] = useState<RegistrationItem[]>([]);
   const [dynamicFields, setDynamicFields] = useState<DynamicField[]>([]);
   const [waves, setWaves] = useState<Wave[]>([]);
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [rooms, setRooms] = useState<PublicRoom[]>([]);
   const [loading, setLoading] = useState(true);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  // Filters
+  // Filters & sorting
   const [waveFilter, setWaveFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [buildingFilter, setBuildingFilter] = useState("ALL");
-  const [genderFilter, setGenderFilter] = useState("ALL");
   const [searchQ, setSearchQ] = useState("");
+  const [sortOrder, setSortOrder] = useState<"NEWEST" | "OLDEST">("NEWEST");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  // Split Inbox active item & inline reject panel
+  const [activeRegId, setActiveRegId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectInputFocused, setRejectInputFocused] = useState(false);
+  const rejectRef = useRef<HTMLInputElement | null>(null);
+  const activeItemRef = useRef<HTMLDivElement | null>(null);
 
   // Modals
   const [showImport, setShowImport] = useState(false);
   const [showManual, setShowManual] = useState(false);
-  const [transferReg, setTransferReg] = useState<ExportRegistrationRow | null>(null);
-  const [rejectRegId, setRejectRegId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState("");
-  const [detailReg, setDetailReg] = useState<ExportRegistrationRow | null>(null);
+  const [transferReg, setTransferReg] = useState<RegistrationItem | null>(null);
 
   // Manual form
   const [mWaveId, setMWaveId] = useState("");
@@ -90,11 +93,12 @@ export default function AdminRegistrationsPage() {
 
   const loadAll = useCallback(async () => {
     setLoading(true);
+    setActionError(null);
     const params = new URLSearchParams({
       wave_id: waveFilter,
       status: statusFilter,
       building_id: buildingFilter,
-      gender: genderFilter,
+      gender: "ALL",
       q: searchQ,
     });
 
@@ -121,7 +125,7 @@ export default function AdminRegistrationsPage() {
       if (!mWaveId && wj.waves?.[0]) setMWaveId(wj.waves[0].id);
     }
     setLoading(false);
-  }, [waveFilter, statusFilter, buildingFilter, genderFilter, searchQ, mRoomId, mWaveId]);
+  }, [waveFilter, statusFilter, buildingFilter, searchQ, mRoomId, mWaveId]);
 
   useEffect(() => {
     let active = true;
@@ -129,7 +133,7 @@ export default function AdminRegistrationsPage() {
       wave_id: waveFilter,
       status: statusFilter,
       building_id: buildingFilter,
-      gender: genderFilter,
+      gender: "ALL",
       q: searchQ,
     });
 
@@ -170,21 +174,88 @@ export default function AdminRegistrationsPage() {
     return () => {
       active = false;
     };
-  }, [waveFilter, statusFilter, buildingFilter, genderFilter, searchQ]);
+  }, [waveFilter, statusFilter, buildingFilter, searchQ]);
+
+  const sortedRegs = useMemo(() => {
+    const copy = [...regs];
+    copy.sort((a, b) => {
+      const ta = new Date(a.created_at).getTime();
+      const tb = new Date(b.created_at).getTime();
+      return sortOrder === "NEWEST" ? tb - ta : ta - tb;
+    });
+    return copy;
+  }, [regs, sortOrder]);
+
+  const activeIndex = useMemo(() => {
+    if (sortedRegs.length === 0) return -1;
+    if (!activeRegId) return 0;
+    const idx = sortedRegs.findIndex(r => r.id === activeRegId);
+    return idx === -1 ? 0 : idx;
+  }, [sortedRegs, activeRegId]);
+
+  const activeReg = activeIndex >= 0 ? sortedRegs[activeIndex] : null;
+
+  // Reset inline reject reason when switching registration
+  useEffect(() => {
+    setRejectReason(activeReg?.reject_reason ?? "");
+    setActionError(null);
+  }, [activeReg?.id, activeReg?.reject_reason]);
+
+  // Keyboard shortcuts: ArrowUp/ArrowDown or J/K to move through queue
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
+        return;
+      }
+      if (showManual || showImport || transferReg || sortedRegs.length === 0) return;
+
+      if (e.key === "ArrowDown" || e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        const nextIdx = Math.min(sortedRegs.length - 1, activeIndex + 1);
+        setActiveRegId(sortedRegs[nextIdx].id);
+        activeItemRef.current?.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "ArrowUp" || e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        const prevIdx = Math.max(0, activeIndex - 1);
+        setActiveRegId(sortedRegs[prevIdx].id);
+        activeItemRef.current?.scrollIntoView({ block: "nearest" });
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sortedRegs, activeIndex, showManual, showImport, transferReg]);
 
   async function updateStatus(ids: string[], status: string, reason?: string) {
-    await fetch("/api/admin/registrations", {
+    setActionError(null);
+    const res = await fetch("/api/admin/registrations", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "UPDATE_STATUS", ids, status, reason }),
     });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      setActionError(j.error ?? "Không thể cập nhật trạng thái đơn. Thử tải lại trang.");
+      return;
+    }
     setSelectedIds(new Set());
     await loadAll();
   }
 
+  async function handleRejectActive() {
+    if (!activeReg) return;
+    if (!rejectReason.trim()) {
+      setActionError("Nhập lý do từ chối đơn trước khi bấm Từ chối đơn.");
+      rejectRef.current?.focus();
+      return;
+    }
+    await updateStatus([activeReg.id], "REJECTED", rejectReason.trim());
+  }
+
   async function handleManualSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (mOverride && !confirm("Xác nhận xếp sinh viên VƯỢT SỨC CHỨA / GHI ĐÈ?")) return;
+    if (mOverride && !confirm("Xác nhận xếp sinh viên vượt sức chứa / ghi đè?")) return;
     const res = await fetch("/api/admin/registrations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -200,7 +271,7 @@ export default function AdminRegistrationsPage() {
     });
     const j = await res.json();
     if (!res.ok || j.success === false) {
-      alert(j.error ?? "Không thể thêm sinh viên.");
+      setActionError(j.error ?? "Không thể thêm sinh viên. Kiểm tra lại mã SV và phòng.");
       return;
     }
     setShowManual(false);
@@ -216,9 +287,9 @@ export default function AdminRegistrationsPage() {
     if (dst && dst.gender_type !== "EMPTY" && dst.gender_type !== transferReg.gender) {
       if (
         !confirm(
-          `CẢNH BÁO: Bạn đang chuyển SV ${transferReg.gender === "MALE" ? "Nam" : "Nữ"} sang phòng ${
-            dst.room_code
-          } (${dst.gender_type === "MALE" ? "Nam" : "Nữ"}). Xác nhận?`
+          `Chuyển SV ${transferReg.gender === "MALE" ? "Nam" : "Nữ"} sang phòng ${dst.room_code} (${
+            dst.gender_type === "MALE" ? "Nam" : "Nữ"
+          }). Xác nhận?`
         )
       ) {
         return;
@@ -237,7 +308,7 @@ export default function AdminRegistrationsPage() {
     });
     const j = await res.json();
     if (!res.ok || j.success === false) {
-      alert(j.error ?? "Không thể chuyển phòng.");
+      setActionError(j.error ?? "Không thể chuyển phòng. Kiểm tra sức chứa phòng đích.");
       return;
     }
     setTransferReg(null);
@@ -251,500 +322,556 @@ export default function AdminRegistrationsPage() {
     exportFullBackupWorkbook(data);
   }
 
-  const inputClass =
-    "min-h-[46px] w-full rounded-2xl border border-black/15 bg-[#f6f5f2] px-4 text-[15px] font-medium focus:border-[#c8102e] focus:bg-white focus:outline-none";
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const getStepNumber = (status: string) => {
+    if (status === "PENDING") return 2;
+    return 3;
+  };
 
   return (
-    <div className="space-y-6 pb-24">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111114]">
-            Xét duyệt Đơn & Quản lý Lưu trú ({regs.length})
-          </h1>
-          <p className="mt-1 text-[15px] text-stone-500">
-            Duyệt đơn, từ chối, chuyển phòng, nhập SV khóa cũ và xuất báo cáo Excel chuẩn.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowManual(true)}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-[#c8102e] px-4 text-sm font-extrabold text-white shadow-md shadow-red-600/20 hover:bg-[#a50d26] transition"
-          >
-            <Plus className="h-4 w-4" /> Thêm SV thủ công
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowImport(true)}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-emerald-600 bg-white px-4 text-sm font-extrabold text-emerald-700 hover:bg-emerald-50 transition"
-          >
-            <FileSpreadsheet className="h-4 w-4" /> Import Excel
-          </button>
-
-          <button
-            type="button"
-            onClick={() => exportStudentsByRoom(regs, dynamicFields)}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-black/12 bg-white px-4 text-sm font-bold text-[#111114] hover:bg-stone-100 transition"
-          >
-            <Download className="h-4 w-4" /> Xuất DS phòng
-          </button>
-
-          <button
-            type="button"
-            onClick={() => exportPoliceTemporaryResidence(regs, dynamicFields)}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-black/12 bg-white px-4 text-sm font-bold text-[#111114] hover:bg-stone-100 transition"
-          >
-            <Download className="h-4 w-4" /> Xuất Tạm trú CA
-          </button>
-
-          <button
-            type="button"
-            onClick={handleFullBackup}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-[#111114] px-4 text-sm font-extrabold text-white hover:bg-stone-800 transition"
-          >
-            <Download className="h-4 w-4" /> 1-Click Backup
-          </button>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="bento-card grid grid-cols-1 gap-3 rounded-3xl p-4 sm:p-5 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-          <input
-            type="text"
-            value={searchQ}
-            onChange={e => {
-              setLoading(true);
-              setSearchQ(e.target.value);
-            }}
-            placeholder="Tìm MSSV hoặc Họ tên..."
-            className={inputClass + " pl-11"}
-          />
-        </div>
-
-        <select
-          value={waveFilter}
-          onChange={e => {
-            setLoading(true);
-            setWaveFilter(e.target.value);
-          }}
-          className={inputClass}
-        >
-          <option value="ALL">Tất cả đợt</option>
-          {waves.map(w => (
-            <option key={w.id} value={w.id}>
-              {w.name}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={statusFilter}
-          onChange={e => {
-            setLoading(true);
-            setStatusFilter(e.target.value);
-          }}
-          className={inputClass}
-        >
-          <option value="ALL">Tất cả trạng thái</option>
-          <option value="PENDING">Chờ duyệt</option>
-          <option value="APPROVED">Đã duyệt</option>
-          <option value="REJECTED">Từ chối</option>
-          <option value="CHECKED_OUT">Đã trả phòng</option>
-        </select>
-
-        <select
-          value={buildingFilter}
-          onChange={e => {
-            setLoading(true);
-            setBuildingFilter(e.target.value);
-          }}
-          className={inputClass}
-        >
-          <option value="ALL">Tất cả tòa nhà</option>
-          {buildings.map(b => (
-            <option key={b.id} value={b.id}>
-              {b.name} ({b.code})
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={genderFilter}
-          onChange={e => {
-            setLoading(true);
-            setGenderFilter(e.target.value);
-          }}
-          className={inputClass}
-        >
-          <option value="ALL">Tất cả giới tính</option>
-          <option value="MALE">Nam</option>
-          <option value="FEMALE">Nữ</option>
-        </select>
-      </div>
-
-      {/* Table */}
-      <div className="bento-card overflow-x-auto rounded-3xl">
-        {loading ? (
-          <div className="flex items-center justify-center p-14 text-base font-semibold text-stone-500">
-            <Loader2 className="mr-2.5 h-5 w-5 animate-spin text-[#c8102e]" /> Đang tải danh sách đơn...
+    <div className="space-y-3">
+      {/* Compact Toolbar */}
+      <div className="arch-panel px-4 py-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Status tabs */}
+          <div role="tablist" aria-label="Lọc trạng thái đơn" className="flex flex-wrap items-center gap-1">
+            {STATUS_TABS.map(tab => {
+              const active = statusFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setStatusFilter(tab.key)}
+                  className={cn(
+                    "h-8 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-[#14191F] text-white"
+                      : "text-[#5C6672] hover:bg-[#F4F5F7] hover:text-[#14191F]"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
-        ) : regs.length === 0 ? (
-          <div className="p-14 text-center text-base font-semibold text-stone-500">
-            <ClipboardList className="mx-auto mb-3 h-10 w-10 text-stone-300" />
-            Không có đơn đăng ký nào khớp bộ lọc.
+
+          {/* Primary actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setShowManual(true)} className={ADMIN_BTN_PRIMARY_CLS}>
+              <Plus className="h-4 w-4" />
+              <span>Thêm SV thủ công</span>
+            </button>
+            <button type="button" onClick={() => setShowImport(true)} className={ADMIN_BTN_SECONDARY_CLS}>
+              <FileSpreadsheet className="h-4 w-4" />
+              <span>Nhập Excel</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => exportStudentsByRoom(regs, dynamicFields)}
+              className={ADMIN_BTN_SECONDARY_CLS}
+            >
+              <Download className="h-4 w-4" />
+              <span>Xuất phòng</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => exportPoliceTemporaryResidence(regs, dynamicFields)}
+              className={ADMIN_BTN_SECONDARY_CLS}
+            >
+              <span>Xuất tạm trú</span>
+            </button>
+            <button type="button" onClick={handleFullBackup} className={ADMIN_BTN_SECONDARY_CLS}>
+              <span>Sao lưu</span>
+            </button>
           </div>
-        ) : (
-          <table className="w-full text-left text-[15px]">
-            <thead className="border-b border-black/10 bg-[#111114] text-xs font-extrabold uppercase tracking-wider text-white">
-              <tr>
-                <th className="px-4 py-4">
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.size === regs.length && regs.length > 0}
-                    onChange={e =>
-                      setSelectedIds(e.target.checked ? new Set(regs.map(r => r.id)) : new Set())
-                    }
-                    className="h-4 w-4 rounded accent-[#c8102e] cursor-pointer"
-                  />
-                </th>
-                <th className="px-4 py-4">MSSV / Họ tên</th>
-                <th className="px-4 py-4">Giới tính / NS</th>
-                <th className="px-4 py-4">Phòng</th>
-                <th className="px-4 py-4">Trạng thái</th>
-                <th className="px-4 py-4 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-black/6">
-              {regs.map(r => {
-                const st = STATUS_LABEL[r.status] ?? {
-                  text: r.status,
-                  cls: "bg-stone-100 text-stone-700",
-                  dot: "bg-stone-400",
-                };
-                const isOver =
-                  (r.rooms as unknown as { current_count: number; capacity: number }).current_count >
-                  (r.rooms as unknown as { capacity: number }).capacity;
-                return (
-                  <tr key={r.id} className="hover:bg-[#f6f5f2]/80 transition">
-                    <td className="px-4 py-4">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(r.id)}
-                        onChange={() =>
-                          setSelectedIds(prev => {
-                            const next = new Set(prev);
-                            if (next.has(r.id)) next.delete(r.id);
-                            else next.add(r.id);
-                            return next;
-                          })
-                        }
-                        className="h-4 w-4 rounded accent-[#c8102e] cursor-pointer"
-                      />
-                    </td>
-                    <td className="px-4 py-4">
-                      <p className="font-extrabold text-[#111114]">{r.full_name}</p>
-                      <p className="font-mono text-sm font-semibold text-stone-500">{r.student_code}</p>
-                    </td>
-                    <td className="px-4 py-4">
-                      <p className="font-semibold text-[#111114]">{r.gender === "MALE" ? "Nam" : "Nữ"}</p>
-                      <p className="font-mono text-sm text-stone-500">{r.dob}</p>
-                    </td>
-                    <td className="px-4 py-4">
-                      <span className="font-mono text-base font-extrabold text-[#c8102e]">
-                        {r.rooms.room_code}
-                      </span>
-                      <p className="text-sm font-medium text-stone-500">{r.rooms.buildings.code}</p>
-                      {isOver && (
-                        <span className="mt-1 inline-block rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-800">
-                          Vượt sức chứa
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${st.cls}`}
-                      >
-                        <span className={`h-2 w-2 rounded-full ${st.dot}`} />
-                        {st.text}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 text-right space-x-1.5 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setDetailReg(r)}
-                        className="rounded-xl border border-black/12 bg-white px-3 py-1.5 text-sm font-bold text-[#111114] hover:bg-stone-100"
-                      >
-                        Chi tiết
-                      </button>
-                      {r.status === "PENDING" && (
-                        <button
-                          type="button"
-                          onClick={() => updateStatus([r.id], "APPROVED")}
-                          className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white hover:bg-emerald-700"
-                        >
-                          <Check className="h-3.5 w-3.5" /> Duyệt
-                        </button>
-                      )}
-                      {(r.status === "PENDING" || r.status === "APPROVED") && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTransferReg(r);
-                              setTRoomId("");
-                              setTOverride(false);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-[#111114] px-3 py-1.5 text-sm font-bold text-white hover:bg-stone-800"
-                          >
-                            <ArrowRightLeft className="h-3.5 w-3.5" /> Chuyển
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRejectRegId(r.id);
-                              setRejectReason("");
-                            }}
-                            className="rounded-xl bg-[#c8102e] px-3 py-1.5 text-sm font-bold text-white hover:bg-[#a50d26]"
-                          >
-                            Từ chối
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateStatus([r.id], "CHECKED_OUT")}
-                            className="inline-flex items-center gap-1 rounded-xl bg-stone-600 px-3 py-1.5 text-sm font-bold text-white hover:bg-stone-700"
-                          >
-                            <LogOut className="h-3.5 w-3.5" /> Thanh lý
-                          </button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        </div>
+
+        {/* Filter & sort strip */}
+        <div className="grid grid-cols-1 gap-2 border-t border-[#E2E6EC] pt-2.5 md:grid-cols-12">
+          <div className="relative md:col-span-5">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64707D]" />
+            <input
+              type="text"
+              value={searchQ}
+              onChange={e => setSearchQ(e.target.value)}
+              placeholder="Tìm tên sinh viên, mã SV hoặc mã phòng..."
+              className="h-9 w-full rounded-md border border-[#CBD2DC] bg-[#FAFAFA] pl-9 pr-3 text-sm text-[#14191F] focus:border-[#B8142C] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <select
+            aria-label="Lọc theo đợt đăng ký"
+            value={waveFilter}
+            onChange={e => setWaveFilter(e.target.value)}
+            className="h-9 rounded-md border border-[#CBD2DC] bg-white px-2.5 text-sm text-[#14191F] focus:border-[#B8142C] focus:outline-none md:col-span-3"
+          >
+            <option value="ALL">Tất cả đợt đăng ký</option>
+            {waves.map(w => (
+              <option key={w.id} value={w.id}>{w.name}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Lọc theo tòa nhà"
+            value={buildingFilter}
+            onChange={e => setBuildingFilter(e.target.value)}
+            className="h-9 rounded-md border border-[#CBD2DC] bg-white px-2.5 text-sm text-[#14191F] focus:border-[#B8142C] focus:outline-none md:col-span-2"
+          >
+            <option value="ALL">Tất cả tòa</option>
+            {buildings.map(b => (
+              <option key={b.id} value={b.id}>
+                {formatBuildingName(b.name)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setSortOrder(o => (o === "NEWEST" ? "OLDEST" : "NEWEST"))}
+            className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-[#CBD2DC] bg-white px-2.5 text-sm font-medium text-[#14191F] hover:border-[#14191F] md:col-span-2"
+          >
+            <ArrowDownUp className="h-3.5 w-3.5 text-[#5C6672]" />
+            <span>{sortOrder === "NEWEST" ? "Mới nhất" : "Cũ nhất"}</span>
+          </button>
+        </div>
+
+        {/* Bulk approve bar */}
+        {selectedIds.size > 0 && (
+          <div className="-mx-4 -mb-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E6EC] bg-[#FDF2F4] px-4 py-2">
+            <span className="text-sm font-semibold text-[#14191F] tabular-nums">
+              Đã chọn {selectedIds.size} đơn
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => updateStatus(Array.from(selectedIds), "APPROVED")}
+                className={ADMIN_BTN_APPROVE_CLS}
+              >
+                <Check className="h-3.5 w-3.5" />
+                <span>Duyệt hàng loạt</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                className={ADMIN_BTN_SECONDARY_CLS}
+              >
+                Bỏ chọn
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
-      {/* Floating Batch Approval Bar */}
-      {selectedIds.size > 0 && (
-        <div className="fixed bottom-5 left-1/2 z-30 -translate-x-1/2 animate-fade-up rounded-2xl border border-white/15 bg-[#111114] px-5 py-3.5 text-white shadow-2xl">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-xl bg-[#c8102e] px-3 py-1 text-sm font-extrabold">
-              Đã chọn {selectedIds.size} đơn
-            </span>
-            <button
-              type="button"
-              onClick={() => updateStatus(Array.from(selectedIds), "APPROVED")}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white hover:bg-emerald-500"
-            >
-              Duyệt hàng loạt
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedIds(new Set())}
-              className="rounded-xl border border-white/20 px-3.5 py-2 text-sm font-bold text-white/80 hover:bg-white/10"
-            >
-              Bỏ chọn
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Reject Dialog */}
-      {rejectRegId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="animate-fade-up w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
-              <h3 className="text-lg font-extrabold">Nhập lý do từ chối</h3>
-              <button type="button" onClick={() => setRejectRegId(null)} className="rounded-xl bg-white/10 p-1.5">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              <textarea
-                rows={3}
-                value={rejectReason}
-                onChange={e => setRejectReason(e.target.value)}
-                placeholder="VD: Sai thông tin sinh viên / Không thuộc đối tượng..."
-                className="w-full rounded-2xl border-2 border-stone-200 bg-[#f6f5f2] p-3.5 text-base focus:border-[#c8102e] focus:bg-white focus:outline-none"
-              />
-              <div className="flex justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setRejectRegId(null)}
-                  className="min-h-[44px] rounded-2xl border border-stone-300 px-5 text-sm font-bold text-stone-700"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await updateStatus([rejectRegId], "REJECTED", rejectReason);
-                    setRejectRegId(null);
-                  }}
-                  className="min-h-[44px] rounded-2xl bg-[#c8102e] px-5 text-sm font-extrabold text-white hover:bg-[#a50d26]"
-                >
-                  Xác nhận từ chối
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Detail Dialog */}
-      {detailReg && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="animate-fade-up w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
-              <h3 className="text-lg font-extrabold font-mono">
-                Hồ sơ — {detailReg.student_code}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setDetailReg(null)}
-                className="rounded-xl bg-white/10 p-1.5 text-white/80 hover:bg-white/20"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-2.5 text-[15px]">
-              <p>
-                <strong className="text-stone-500">Họ tên:</strong>{" "}
-                <span className="font-extrabold text-[#111114]">{detailReg.full_name}</span>
-              </p>
-              <p>
-                <strong className="text-stone-500">Phòng:</strong>{" "}
-                <span className="font-mono font-extrabold text-[#c8102e]">{detailReg.rooms.room_code}</span>
-              </p>
-              <p>
-                <strong className="text-stone-500">Đợt:</strong>{" "}
-                <span className="font-bold">{detailReg.registration_waves.name}</span>
-              </p>
-              {Object.entries(detailReg.extra_data ?? {}).map(([k, v]) => (
-                <p key={k} className="rounded-xl bg-[#f6f5f2] px-3 py-2 text-sm">
-                  <strong className="text-stone-600">{k}:</strong> {String(v)}
-                </p>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Manual Add Modal */}
-      {showManual && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <form
-            onSubmit={handleManualSubmit}
-            className="animate-fade-up w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
+      {/* ── SPLIT INBOX ── */}
+      {loading ? (
+        <div className="skeleton h-[560px] rounded-md" />
+      ) : sortedRegs.length === 0 ? (
+        <div className="border border-dashed border-[#CBD2DC] bg-white px-6 py-14 text-center">
+          <p className="font-display text-lg font-bold text-[#14191F]">
+            Không có đơn đăng ký nào khớp bộ lọc
+          </p>
+          <p className="mt-1.5 text-sm text-[#5C6672]">
+            Chuyển về thẻ Tất cả hoặc xóa từ khóa tìm kiếm để xem toàn bộ danh sách đơn.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter("ALL");
+              setBuildingFilter("ALL");
+              setWaveFilter("ALL");
+              setSearchQ("");
+            }}
+            className={cn(ADMIN_BTN_SECONDARY_CLS, "mt-4")}
           >
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
-              <h3 className="text-lg font-extrabold">Thêm Sinh viên Thủ công</h3>
-              <button type="button" onClick={() => setShowManual(false)} className="rounded-xl bg-white/10 p-1.5">
+            Đặt lại bộ lọc
+          </button>
+        </div>
+      ) : (
+        <div className="arch-panel grid grid-cols-1 lg:grid-cols-12 lg:min-h-[600px]">
+          {/* Left Column: Queue */}
+          <div className="flex flex-col border-b border-[#CBD2DC] lg:col-span-5 lg:border-b-0 lg:border-r">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-4 py-2 text-xs text-[#5C6672]">
+              <span className="font-medium tabular-nums">{sortedRegs.length} đơn trong danh sách</span>
+              <span className="hidden sm:inline">Phím ↑↓ hoặc J/K để chuyển đơn</span>
+            </div>
+
+            <div className="divide-y divide-[#E2E6EC] lg:max-h-[660px] lg:overflow-y-auto">
+              {sortedRegs.map(r => {
+                const st = REG_STATUS_META[r.status as RegSemanticKey] ?? {
+                  label: r.status,
+                  shortLabel: r.status,
+                  badge: "border-[#CBD2DC] bg-[#F1F3F5] text-[#475569]",
+                  dot: "bg-[#64748B]",
+                };
+                const isActive = activeReg?.id === r.id;
+                return (
+                  <div
+                    key={r.id}
+                    ref={isActive ? activeItemRef : null}
+                    onClick={() => setActiveRegId(r.id)}
+                    className={cn(
+                      "flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors",
+                      isActive
+                        ? "border-l-[3px] border-l-[#B8142C] bg-[#FDF2F4]/60"
+                        : "border-l-[3px] border-l-transparent hover:bg-[#FAFAFA]"
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      aria-label={`Chọn đơn của ${r.full_name}`}
+                      checked={selectedIds.has(r.id)}
+                      onClick={e => e.stopPropagation()}
+                      onChange={() => toggleSelect(r.id)}
+                      className="mt-1 h-4 w-4 rounded border-[#CBD2DC] accent-[#B8142C]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="truncate text-sm font-semibold text-[#14191F]">
+                          {r.full_name}
+                        </p>
+                        <span
+                          className={cn(
+                            "shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 text-[11px] font-semibold",
+                            st.badge
+                          )}
+                        >
+                          {st.label}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[#5C6672] tabular-nums">
+                        <span className="truncate">
+                          {r.student_code} · Phòng {r.rooms?.room_code ?? "—"} ({r.rooms?.buildings?.code ?? "—"})
+                        </span>
+                        <span className="shrink-0">
+                          {new Date(r.created_at).toLocaleString("vi-VN", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right Column: Detail + Always-Visible Decision Panel */}
+          <div className="flex flex-col lg:col-span-7">
+            {activeReg && (
+              <>
+                <div className="flex-1 space-y-5 p-5 lg:p-6">
+                  {/* Header */}
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E6EC] pb-4">
+                    <div>
+                      <p className="text-xs text-[#5C6672] tabular-nums">
+                        Mã đơn {activeReg.id.slice(0, 10).toUpperCase()} ·{" "}
+                        {activeReg.registration_waves?.name ?? "—"}
+                      </p>
+                      <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#14191F]">
+                        {activeReg.full_name}
+                      </h2>
+                    </div>
+                    <span
+                      className={cn(
+                        "rounded border px-2.5 py-1 text-xs font-semibold",
+                        REG_STATUS_META[activeReg.status as RegSemanticKey]?.badge ??
+                          "border-[#CBD2DC] bg-[#F1F3F5] text-[#475569]"
+                      )}
+                    >
+                      {REG_STATUS_META[activeReg.status as RegSemanticKey]?.label ?? activeReg.status}
+                    </span>
+                  </div>
+
+                  {/* Stepped Progress (real sequence 1 -> 2 -> 3) */}
+                  <ol aria-label="Tiến trình xử lý đơn" className="grid grid-cols-3 gap-2">
+                    {[
+                      { num: 1, label: "Đã nộp đơn", active: true },
+                      { num: 2, label: "Đang xét duyệt", active: getStepNumber(activeReg.status) >= 2 },
+                      {
+                        num: 3,
+                        label:
+                          activeReg.status === "REJECTED"
+                            ? "Không duyệt"
+                            : activeReg.status === "CHECKED_OUT"
+                            ? "Đã trả phòng"
+                            : "Đã xếp phòng",
+                        active: getStepNumber(activeReg.status) >= 3,
+                      },
+                    ].map(step => (
+                      <li
+                        key={step.num}
+                        className={cn(
+                          "flex items-center gap-2 border px-3 py-2 text-xs font-medium",
+                          step.active
+                            ? "border-[#14191F] bg-[#FAFAFA] text-[#14191F]"
+                            : "border-[#E2E6EC] bg-white text-[#64707D]"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums",
+                            step.active
+                              ? activeReg.status === "REJECTED" && step.num === 3
+                                ? "bg-[#B8142C] text-white"
+                                : step.num === 3 && activeReg.status === "APPROVED"
+                                ? "bg-[#166534] text-white"
+                                : "bg-[#14191F] text-white"
+                              : "border border-[#CBD2DC] text-[#64707D]"
+                          )}
+                        >
+                          {step.num}
+                        </span>
+                        <span className="truncate">{step.label}</span>
+                      </li>
+                    ))}
+                  </ol>
+
+                  {/* Student & Room Grid */}
+                  <dl className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-[#E2E6EC] pt-4 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs text-[#5C6672]">Mã sinh viên</dt>
+                      <dd className="mt-0.5 font-semibold text-[#14191F] tabular-nums">
+                        {activeReg.student_code}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#5C6672]">Giới tính / Ngày sinh</dt>
+                      <dd className="mt-0.5 font-semibold text-[#14191F] tabular-nums">
+                        {activeReg.gender === "MALE" ? "Nam" : "Nữ"} · {activeReg.dob || "—"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#5C6672]">Phòng & Tòa nhà</dt>
+                      <dd className="mt-0.5 font-display text-base font-bold text-[#14191F] tabular-nums">
+                        Phòng {activeReg.rooms?.room_code ?? "—"} ·{" "}
+                        {activeReg.rooms?.buildings?.name
+                          ? formatBuildingName(activeReg.rooms.buildings.name)
+                          : "—"}
+                        {activeReg.rooms?.floor ? ` (Tầng ${activeReg.rooms.floor})` : ""}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#5C6672]">Giường sinh viên đã chọn</dt>
+                      <dd className="mt-0.5 font-semibold text-[#B8142C]">
+                        {activeReg.extra_data?.preferred_bed
+                          ? String(activeReg.extra_data.preferred_bed)
+                          : "Chưa chọn vị trí cụ thể"}
+                      </dd>
+                    </div>
+
+                    {dynamicFields.map(f => {
+                      const val = activeReg.extra_data?.[f.id];
+                      return (
+                        <div key={f.id}>
+                          <dt className="text-xs text-[#5C6672]">{f.label}</dt>
+                          <dd className="mt-0.5 font-medium text-[#14191F]">
+                            {typeof val === "boolean" ? (val ? "Có" : "Không") : String(val ?? "—")}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+
+                  {activeReg.status === "APPROVED" && (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-[#E2E6EC] pt-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTransferReg(activeReg);
+                          setTRoomId(rooms[0]?.id ?? "");
+                          setTOverride(false);
+                        }}
+                        className={ADMIN_BTN_SECONDARY_CLS}
+                      >
+                        <ArrowRightLeft className="h-4 w-4" />
+                        <span>Chuyển phòng</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Xác nhận trả phòng cho ${activeReg.full_name}?`)) {
+                            updateStatus([activeReg.id], "CHECKED_OUT");
+                          }
+                        }}
+                        className={ADMIN_BTN_SECONDARY_CLS}
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>Trả phòng</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {activeReg.reject_reason && activeReg.status === "REJECTED" && (
+                    <div className="border-l-2 border-[#B8142C] bg-[#FDF2F4] px-4 py-2.5 text-sm text-[#14191F]">
+                      <strong className="font-semibold text-[#B8142C]">Lý do từ chối đã lưu: </strong>
+                      {activeReg.reject_reason}
+                    </div>
+                  )}
+                </div>
+
+                {/* Sticky Decision Bar — Approve + Reject + Inline Reason Always Visible */}
+                <div className="border-t border-[#CBD2DC] bg-[#FAFAFA] p-4 space-y-3">
+                  {actionError && (
+                    <p className="text-xs font-semibold text-[#B8142C]">{actionError}</p>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-12 xl:items-end">
+                    <div className="xl:col-span-6">
+                      <label
+                        htmlFor="inline-reject-reason"
+                        className="mb-1 block text-xs font-medium text-[#5C6672]"
+                      >
+                        Lý do từ chối (bắt buộc khi từ chối đơn)
+                      </label>
+                      <input
+                        ref={rejectRef}
+                        id="inline-reject-reason"
+                        type="text"
+                        value={rejectReason}
+                        onFocus={() => setRejectInputFocused(true)}
+                        onBlur={() => setRejectInputFocused(false)}
+                        onChange={e => setRejectReason(e.target.value)}
+                        placeholder="VD: Sai giới tính phòng hoặc thiếu giấy tờ..."
+                        className={cn(
+                          ADMIN_INPUT_CLS,
+                          rejectInputFocused && "border-[#B8142C]"
+                        )}
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2 xl:col-span-6">
+                      <button
+                        type="button"
+                        disabled={activeReg.status === "APPROVED"}
+                        onClick={() => updateStatus([activeReg.id], "APPROVED")}
+                        className={cn(ADMIN_BTN_APPROVE_CLS, "h-10 flex-1 whitespace-nowrap")}
+                      >
+                        <Check className="h-4 w-4" />
+                        <span>Duyệt đơn</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={activeReg.status === "REJECTED"}
+                        onClick={handleRejectActive}
+                        className={cn(
+                          "inline-flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-[#B8142C] bg-white px-3.5 text-sm font-semibold text-[#B8142C] transition-colors hover:bg-[#B8142C] hover:text-white disabled:cursor-not-allowed disabled:border-[#CBD2DC] disabled:text-[#64707D] disabled:hover:bg-white"
+                        )}
+                      >
+                        <X className="h-4 w-4" />
+                        <span>Từ chối đơn</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Manual Add Student Modal */}
+      {showManual && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14191F]/50 p-4">
+          <form onSubmit={handleManualSubmit} className="arch-panel w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] pb-3">
+              <h3 className="font-display text-lg font-bold text-[#14191F]">Thêm sinh viên thủ công</h3>
+              <button type="button" onClick={() => setShowManual(false)} className="text-[#5C6672] hover:text-[#14191F]">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="p-6 space-y-3.5">
-              <select required value={mWaveId} onChange={e => setMWaveId(e.target.value)} className={inputClass}>
-                {waves.map(w => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-              <select required value={mRoomId} onChange={e => setMRoomId(e.target.value)} className={inputClass}>
-                {rooms.map(r => (
-                  <option key={r.id} value={r.id}>
-                    {r.room_code} ({r.current_count}/{r.capacity} - {r.gender_type})
-                  </option>
-                ))}
-              </select>
-              <input
-                required
-                placeholder="Mã sinh viên"
-                value={mCode}
-                onChange={e => setMCode(e.target.value)}
-                className={inputClass + " font-mono uppercase"}
-              />
-              <input
-                required
-                placeholder="Họ và tên"
-                value={mName}
-                onChange={e => setMName(e.target.value)}
-                className={inputClass}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <select value={mGender} onChange={e => setMGender(e.target.value as Gender)} className={inputClass}>
-                  <option value="MALE">Nam</option>
-                  <option value="FEMALE">Nữ</option>
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#5C6672]">Đợt đăng ký</label>
+                <select value={mWaveId} onChange={e => setMWaveId(e.target.value)} className={ADMIN_INPUT_CLS}>
+                  {waves.map(w => (
+                    <option key={w.id} value={w.id}>{w.name}</option>
+                  ))}
                 </select>
-                <input type="date" required value={mDob} onChange={e => setMDob(e.target.value)} className={inputClass} />
               </div>
-              <label className="flex items-center gap-2.5 text-sm font-bold text-amber-800">
-                <input
-                  type="checkbox"
-                  checked={mOverride}
-                  onChange={e => setMOverride(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[#c8102e]"
-                />
-                Cho phép vượt sức chứa chuẩn / ghi đè (Admin Override)
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#5C6672]">Phòng</label>
+                <select value={mRoomId} onChange={e => setMRoomId(e.target.value)} className={ADMIN_INPUT_CLS}>
+                  {rooms.map(r => (
+                    <option key={r.id} value={r.id}>
+                      {r.room_code} ({r.current_count}/{r.capacity})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#5C6672]">Mã sinh viên</label>
+                  <input required value={mCode} onChange={e => setMCode(e.target.value)} className={ADMIN_INPUT_CLS} />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#5C6672]">Giới tính</label>
+                  <select value={mGender} onChange={e => setMGender(e.target.value as Gender)} className={ADMIN_INPUT_CLS}>
+                    <option value="MALE">Nam</option>
+                    <option value="FEMALE">Nữ</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#5C6672]">Họ và tên</label>
+                <input required value={mName} onChange={e => setMName(e.target.value)} className={ADMIN_INPUT_CLS} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#5C6672]">Ngày sinh</label>
+                <input type="date" required value={mDob} onChange={e => setMDob(e.target.value)} className={ADMIN_INPUT_CLS} />
+              </div>
+              <label className="flex items-center gap-2 text-xs text-[#5C6672]">
+                <input type="checkbox" checked={mOverride} onChange={e => setMOverride(e.target.checked)} className="accent-[#B8142C]" />
+                <span>Cho phép xếp vượt sức chứa (ghi đè)</span>
               </label>
-              <button
-                type="submit"
-                className="min-h-[48px] w-full rounded-2xl bg-[#c8102e] text-[15px] font-extrabold text-white shadow-md hover:bg-[#a50d26] transition"
-              >
-                Xếp phòng ngay (APPROVED)
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowManual(false)} className={ADMIN_BTN_SECONDARY_CLS}>
+                Hủy
+              </button>
+              <button type="submit" className={ADMIN_BTN_PRIMARY_CLS}>
+                Lưu sinh viên
               </button>
             </div>
           </form>
         </div>
       )}
 
-      {/* Transfer Modal */}
+      {/* Transfer Room Modal */}
       {transferReg && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <form
-            onSubmit={handleTransferSubmit}
-            className="animate-fade-up w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
-          >
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
-              <h3 className="text-lg font-extrabold">Chuyển phòng — {transferReg.full_name}</h3>
-              <button type="button" onClick={() => setTransferReg(null)} className="rounded-xl bg-white/10 p-1.5">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              <p className="text-[15px] text-stone-600">
-                Phòng hiện tại: <strong className="font-mono text-[#c8102e]">{transferReg.rooms.room_code}</strong>
-              </p>
-              <select required value={tRoomId} onChange={e => setTRoomId(e.target.value)} className={inputClass}>
-                <option value="">-- Chọn phòng đích --</option>
-                {rooms
-                  .filter(r => r.room_code !== transferReg.rooms.room_code)
-                  .map(r => (
-                    <option key={r.id} value={r.id}>
-                      {r.room_code} ({r.current_count}/{r.capacity} - {r.gender_type})
-                    </option>
-                  ))}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14191F]/50 p-4">
+          <form onSubmit={handleTransferSubmit} className="arch-panel w-full max-w-md p-6 space-y-4">
+            <h3 className="font-display text-lg font-bold text-[#14191F]">
+              Chuyển phòng cho {transferReg.full_name}
+            </h3>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#5C6672]">Phòng đích</label>
+              <select value={tRoomId} onChange={e => setTRoomId(e.target.value)} className={ADMIN_INPUT_CLS}>
+                {rooms.map(r => (
+                  <option key={r.id} value={r.id}>
+                    {r.room_code} ({r.current_count}/{r.capacity})
+                  </option>
+                ))}
               </select>
-              <label className="flex items-center gap-2.5 text-sm font-bold text-amber-800">
-                <input
-                  type="checkbox"
-                  checked={tOverride}
-                  onChange={e => setTOverride(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[#c8102e]"
-                />
-                Cho phép vượt sức chứa / ghi đè giới tính
-              </label>
-              <button
-                type="submit"
-                className="min-h-[48px] w-full rounded-2xl bg-[#c8102e] text-[15px] font-extrabold text-white shadow-md hover:bg-[#a50d26] transition"
-              >
+            </div>
+            <label className="flex items-center gap-2 text-xs text-[#5C6672]">
+              <input type="checkbox" checked={tOverride} onChange={e => setTOverride(e.target.checked)} className="accent-[#B8142C]" />
+              <span>Cho phép chuyển vượt sức chứa</span>
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setTransferReg(null)} className={ADMIN_BTN_SECONDARY_CLS}>
+                Hủy
+              </button>
+              <button type="submit" className={ADMIN_BTN_PRIMARY_CLS}>
                 Xác nhận chuyển phòng
               </button>
             </div>
@@ -757,7 +884,10 @@ export default function AdminRegistrationsPage() {
           waves={waves}
           rooms={rooms}
           onClose={() => setShowImport(false)}
-          onImported={loadAll}
+          onImported={() => {
+            setShowImport(false);
+            loadAll();
+          }}
         />
       )}
     </div>

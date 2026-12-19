@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { History, Loader2, X } from "lucide-react";
+import { ADMIN_BTN_SECONDARY_CLS, ADMIN_INPUT_COMPACT_CLS } from "@/lib/admin-ui";
 
 interface AuditLog {
   id: string;
@@ -13,18 +14,20 @@ interface AuditLog {
   created_at: string;
 }
 
-const ACTION_OPTIONS = [
-  "ALL",
-  "UPDATE_REG_STATUS",
-  "TRANSFER_ROOM",
-  "TRANSFER_ROOM_OVERRIDE",
-  "ADD_STUDENT_MANUAL",
-  "OVERRIDE_CAPACITY",
-  "CHECKOUT_WAVE",
-  "ACTIVATE_WAVE",
-  "IMPORT_BATCH",
-  "UPDATE_SYSTEM_CONFIG",
-];
+const ACTION_LABELS: Record<string, string> = {
+  ALL: "Tất cả hành động",
+  UPDATE_REG_STATUS: "Cập nhật trạng thái đơn",
+  TRANSFER_ROOM: "Chuyển phòng sinh viên",
+  TRANSFER_ROOM_OVERRIDE: "Chuyển phòng (ghi đè)",
+  ADD_STUDENT_MANUAL: "Xếp sinh viên thủ công",
+  OVERRIDE_CAPACITY: "Xếp vượt sức chứa",
+  CHECKOUT_WAVE: "Thanh lý đợt đăng ký",
+  ACTIVATE_WAVE: "Kích hoạt đợt đăng ký",
+  IMPORT_BATCH: "Nhập danh sách Excel",
+  UPDATE_SYSTEM_CONFIG: "Cập nhật cài đặt hệ thống",
+};
+
+const ACTION_OPTIONS = Object.keys(ACTION_LABELS);
 
 export default function AdminAuditLogsPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -59,97 +62,98 @@ export default function AdminAuditLogsPage() {
   }, [page, actionFilter, fromDate, toDate]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111114]">
-          Nhật ký hoạt động (Audit Logs)
-        </h1>
-        <p className="mt-1 text-[15px] text-stone-500">
-          Ghi nhận bất biến toàn bộ thao tác duyệt đơn, chuyển phòng, ghi đè và cấu hình hệ thống.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <p className="text-sm text-[#5C6672]">
+        Ghi nhận bất biến toàn bộ thao tác duyệt đơn, chuyển phòng, ghi đè sức chứa và thay đổi cài đặt.
+      </p>
 
-      <div className="bento-card flex flex-wrap items-center gap-3 rounded-3xl p-4 sm:p-5">
+      <div className="arch-panel flex flex-wrap items-center gap-2.5 px-4 py-3">
         <select
+          aria-label="Lọc theo hành động"
           value={actionFilter}
           onChange={e => {
             setLoading(true);
             setPage(1);
             setActionFilter(e.target.value);
           }}
-          className="min-h-[46px] rounded-2xl border border-black/15 bg-[#f6f5f2] px-4 text-[15px] font-semibold focus:border-[#c8102e] focus:bg-white focus:outline-none"
+          className={ADMIN_INPUT_COMPACT_CLS}
         >
           {ACTION_OPTIONS.map(a => (
             <option key={a} value={a}>
-              {a === "ALL" ? "Tất cả hành động" : a}
+              {ACTION_LABELS[a]}
             </option>
           ))}
         </select>
 
         <input
           type="date"
+          aria-label="Từ ngày"
           value={fromDate}
           onChange={e => {
             setLoading(true);
             setPage(1);
             setFromDate(e.target.value);
           }}
-          className="min-h-[46px] rounded-2xl border border-black/15 bg-[#f6f5f2] px-4 text-[15px] font-medium focus:border-[#c8102e] focus:bg-white focus:outline-none"
+          className={ADMIN_INPUT_COMPACT_CLS}
         />
-        <span className="text-sm font-bold text-stone-500">đến</span>
+        <span className="text-xs text-[#5C6672]">đến</span>
         <input
           type="date"
+          aria-label="Đến ngày"
           value={toDate}
           onChange={e => {
             setLoading(true);
             setPage(1);
             setToDate(e.target.value);
           }}
-          className="min-h-[46px] rounded-2xl border border-black/15 bg-[#f6f5f2] px-4 text-[15px] font-medium focus:border-[#c8102e] focus:bg-white focus:outline-none"
+          className={ADMIN_INPUT_COMPACT_CLS}
         />
       </div>
 
-      <div className="bento-card overflow-x-auto rounded-3xl">
+      <div className="arch-panel overflow-x-auto">
         {loading ? (
-          <div className="flex items-center justify-center p-12 text-base font-semibold text-stone-500">
-            <Loader2 className="mr-2.5 h-5 w-5 animate-spin text-[#c8102e]" /> Đang tải nhật ký...
+          <div className="flex items-center justify-center p-12 text-sm text-[#5C6672]">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#B8142C]" /> Đang tải nhật ký...
           </div>
         ) : logs.length === 0 ? (
-          <div className="p-12 text-center text-base font-semibold text-stone-500">
-            <History className="mx-auto mb-3 h-10 w-10 text-stone-300" />
-            Không có bản ghi nhật ký nào.
+          <div className="p-12 text-center">
+            <History className="mx-auto mb-2.5 h-8 w-8 text-[#85909E]" />
+            <p className="font-display text-base font-bold text-[#14191F]">
+              Không có bản ghi nhật ký phù hợp
+            </p>
+            <p className="mt-1 text-sm text-[#5C6672]">
+              Chọn &quot;Tất cả hành động&quot; hoặc mở rộng khoảng ngày để xem thêm lịch sử thao tác.
+            </p>
           </div>
         ) : (
-          <table className="w-full text-left text-[15px]">
-            <thead className="border-b border-black/10 bg-[#111114] text-xs font-extrabold uppercase tracking-wider text-white">
+          <table className="arch-table w-full text-left text-sm">
+            <thead>
               <tr>
-                <th className="px-5 py-4">Thời gian</th>
-                <th className="px-5 py-4">Người thực hiện</th>
-                <th className="px-5 py-4">Hành động</th>
-                <th className="px-5 py-4">Đối tượng</th>
-                <th className="px-5 py-4 text-right">Chi tiết</th>
+                <th className="px-4 py-3">Thời gian</th>
+                <th className="px-4 py-3">Người thực hiện</th>
+                <th className="px-4 py-3">Hành động</th>
+                <th className="px-4 py-3">Đối tượng</th>
+                <th className="px-4 py-3 text-right">Chi tiết</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/6">
+            <tbody>
               {logs.map(l => (
-                <tr key={l.id} className="hover:bg-[#f6f5f2]">
-                  <td className="px-5 py-4 whitespace-nowrap font-mono text-sm text-stone-600">
+                <tr key={l.id}>
+                  <td className="px-4 py-3 whitespace-nowrap text-xs text-[#5C6672] tabular-nums">
                     {new Date(l.created_at).toLocaleString("vi-VN")}
                   </td>
-                  <td className="px-5 py-4 font-bold text-[#111114]">{l.actor}</td>
-                  <td className="px-5 py-4">
-                    <span className="rounded-lg bg-stone-100 px-2.5 py-1 font-mono text-xs font-extrabold text-[#111114]">
-                      {l.action}
-                    </span>
+                  <td className="px-4 py-3 font-medium text-[#14191F]">{l.actor}</td>
+                  <td className="px-4 py-3 text-[#14191F]">
+                    {ACTION_LABELS[l.action] ?? l.action}
                   </td>
-                  <td className="px-5 py-4 font-medium text-stone-600">{l.target_type}</td>
-                  <td className="px-5 py-4 text-right">
+                  <td className="px-4 py-3 text-[#5C6672]">{l.target_type}</td>
+                  <td className="px-4 py-3 text-right">
                     <button
                       type="button"
                       onClick={() => setDetailLog(l)}
-                      className="rounded-xl border border-black/12 bg-white px-3.5 py-1.5 text-sm font-bold text-[#c8102e] hover:bg-red-50 transition"
+                      className="inline-flex h-8 items-center rounded-md border border-[#CBD2DC] bg-white px-2.5 text-xs font-medium text-[#14191F] hover:border-[#B8142C] hover:text-[#B8142C]"
                     >
-                      Xem JSON
+                      Xem chi tiết
                     </button>
                   </td>
                 </tr>
@@ -159,10 +163,8 @@ export default function AdminAuditLogsPage() {
         )}
       </div>
 
-      <div className="flex items-center justify-between text-sm">
-        <span className="font-bold text-stone-600">
-          Trang {page} / {totalPages}
-        </span>
+      <div className="flex items-center justify-between text-xs text-[#5C6672] tabular-nums">
+        <span>Trang {page} / {totalPages}</span>
         <div className="flex gap-2">
           <button
             type="button"
@@ -171,9 +173,9 @@ export default function AdminAuditLogsPage() {
               setLoading(true);
               setPage(p => p - 1);
             }}
-            className="rounded-xl border border-black/12 bg-white px-4 py-2 font-bold text-[#111114] hover:bg-stone-100 disabled:opacity-40"
+            className={ADMIN_BTN_SECONDARY_CLS}
           >
-            Trước
+            Trang trước
           </button>
           <button
             type="button"
@@ -182,28 +184,31 @@ export default function AdminAuditLogsPage() {
               setLoading(true);
               setPage(p => p + 1);
             }}
-            className="rounded-xl border border-black/12 bg-white px-4 py-2 font-bold text-[#111114] hover:bg-stone-100 disabled:opacity-40"
+            className={ADMIN_BTN_SECONDARY_CLS}
           >
-            Sau
+            Trang sau
           </button>
         </div>
       </div>
 
       {detailLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="animate-fade-up w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
-              <h3 className="text-base font-extrabold">Chi tiết Snapshot — {detailLog.action}</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14191F]/50 p-4">
+          <div className="arch-panel w-full max-w-lg overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-3.5">
+              <h3 className="font-display text-base font-bold text-[#14191F]">
+                Chi tiết bản ghi — {ACTION_LABELS[detailLog.action] ?? detailLog.action}
+              </h3>
               <button
                 type="button"
                 onClick={() => setDetailLog(null)}
-                className="rounded-xl bg-white/10 p-1.5 text-white/80 hover:bg-white/20"
+                aria-label="Đóng"
+                className="rounded p-1 text-[#5C6672] hover:bg-[#E2E6EC]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="p-5">
-              <pre className="max-h-96 overflow-auto rounded-2xl bg-[#111114] p-4 font-mono text-sm text-emerald-300">
+            <div className="p-4">
+              <pre className="max-h-96 overflow-auto rounded-md border border-[#E2E6EC] bg-[#FAFAFA] p-4 text-xs text-[#14191F]">
                 {JSON.stringify(detailLog.details, null, 2)}
               </pre>
             </div>

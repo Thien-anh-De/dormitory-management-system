@@ -52,10 +52,10 @@ interface StudentRow {
 }
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
-  APPROVED: { label: "Đang lưu trú", cls: "bg-emerald-100 text-emerald-800" },
-  PENDING: { label: "Chờ duyệt", cls: "bg-amber-100 text-amber-800" },
-  CHECKED_OUT: { label: "Đã trả phòng", cls: "bg-stone-200 text-stone-700" },
-  REJECTED: { label: "Từ chối", cls: "bg-red-100 text-red-800" },
+  APPROVED: { label: "Đang lưu trú", cls: "border border-[#BBF7D0] bg-[#ECFDF5] text-[#166534]" },
+  PENDING: { label: "Chờ duyệt", cls: "border border-[#FDBA74] bg-[#FFF7ED] text-[#9A3412]" },
+  CHECKED_OUT: { label: "Đã trả phòng", cls: "border border-[#CBD2DC] bg-[#F1F3F5] text-[#475569]" },
+  REJECTED: { label: "Từ chối", cls: "border border-[#F2BFC7] bg-[#FDF2F4] text-[#B8142C]" },
 };
 
 export default function AdminStudentsPage() {
@@ -343,15 +343,17 @@ export default function AdminStudentsPage() {
   const selectedDstRoomObj = rooms.find((r) => r.id === dstRoomId);
 
   const inputClass =
-    "min-h-[44px] w-full rounded-2xl border border-black/15 bg-[#f6f5f2] px-3.5 text-[15px] font-medium focus:border-[#c8102e] focus:bg-white focus:outline-none";
+    "h-10 w-full rounded-md border border-[#CBD2DC] bg-white px-3 text-sm text-[#14191F] focus:border-[#B8142C] focus:outline-none";
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-4 pb-16">
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed right-5 top-20 z-50 animate-fade-up rounded-2xl px-5 py-3.5 text-sm font-extrabold shadow-2xl ${
-            toast.type === "ok" ? "bg-emerald-600 text-white" : "bg-[#c8102e] text-white"
+          className={`fixed right-5 top-20 z-50 border px-4 py-2.5 text-sm font-semibold ${
+            toast.type === "ok"
+              ? "border-[#BBF7D0] bg-[#ECFDF5] text-[#166534]"
+              : "border-[#F2BFC7] bg-[#FDF2F4] text-[#B8142C]"
           }`}
         >
           {toast.text}
@@ -359,74 +361,69 @@ export default function AdminStudentsPage() {
       )}
 
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111114]">
-            Quản lý Sinh viên Nội trú
-          </h1>
-          <p className="mt-1 text-[15px] text-stone-500">
-            Theo dõi sinh viên phân theo tòa nhà và từng phòng, hỗ trợ chuyển phòng cá nhân hoặc chuyển cả phòng.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-[#5C6672]">
+          Theo dõi sinh viên phân theo tòa nhà và phòng, hỗ trợ chuyển phòng cá nhân hoặc cả phòng.
+        </p>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => openWholeRoomTransfer()}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-[#c8102e] px-5 text-sm font-extrabold text-white shadow-md shadow-red-600/20 hover:bg-[#a50d26] transition"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#B8142C] px-3.5 text-sm font-semibold text-white hover:bg-[#961024] transition-colors"
           >
             <ArrowRightLeft className="h-4 w-4" />
-            Chuyển cả phòng
+            <span>Chuyển cả phòng</span>
           </button>
 
           <Link
             href="/admin/contracts"
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-[#111114] px-4 text-sm font-extrabold text-white hover:bg-stone-800 transition"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#CBD2DC] bg-white px-3.5 text-sm font-medium text-[#14191F] hover:border-[#14191F] transition-colors"
           >
             <FileSignature className="h-4 w-4" />
-            Hợp đồng KTX
+            <span>Hợp đồng KTX</span>
           </Link>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <div className="bento-card rounded-3xl p-4 sm:p-5">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-stone-400">Tổng sinh viên</p>
-          <p className="mt-1.5 font-mono text-3xl font-extrabold text-[#111114] tabular-nums">{kpi.total}</p>
+      {/* Hairline KPI Strip */}
+      <div className="arch-panel grid grid-cols-2 divide-x divide-y divide-[#E2E6EC] lg:grid-cols-4 lg:divide-y-0">
+        <div className="p-4">
+          <p className="text-xs font-medium text-[#5C6672]">Tổng sinh viên</p>
+          <p className="mt-1 font-display text-2xl font-bold text-[#14191F] tabular-nums">{kpi.total}</p>
         </div>
-        <div className="bento-card rounded-3xl p-4 sm:p-5">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-stone-400">Phòng đang có SV</p>
-          <p className="mt-1.5 font-mono text-3xl font-extrabold text-[#c8102e] tabular-nums">{kpi.uniqueRooms}</p>
+        <div className="p-4">
+          <p className="text-xs font-medium text-[#5C6672]">Phòng đang có SV</p>
+          <p className="mt-1 font-display text-2xl font-bold text-[#B8142C] tabular-nums">{kpi.uniqueRooms}</p>
         </div>
-        <div className="bento-card rounded-3xl p-4 sm:p-5">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-stone-400">Sinh viên Nam</p>
-          <p className="mt-1.5 font-mono text-3xl font-extrabold text-blue-700 tabular-nums">{kpi.male}</p>
+        <div className="p-4">
+          <p className="text-xs font-medium text-[#5C6672]">Sinh viên Nam</p>
+          <p className="mt-1 font-display text-2xl font-bold text-[#1D4ED8] tabular-nums">{kpi.male}</p>
         </div>
-        <div className="bento-card rounded-3xl p-4 sm:p-5">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-stone-400">Sinh viên Nữ</p>
-          <p className="mt-1.5 font-mono text-3xl font-extrabold text-rose-600 tabular-nums">{kpi.female}</p>
+        <div className="p-4">
+          <p className="text-xs font-medium text-[#5C6672]">Sinh viên Nữ</p>
+          <p className="mt-1 font-display text-2xl font-bold text-[#9D174D] tabular-nums">{kpi.female}</p>
         </div>
       </div>
 
       {/* Filter Bar + View Toggle */}
-      <div className="bento-card rounded-3xl p-4 sm:p-5 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Building Quick Pills */}
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="arch-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Building Quick Filters */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
                 setBuildingFilter("ALL");
                 setRoomFilter("ALL");
               }}
-              className={`rounded-xl px-3.5 py-2 text-sm font-extrabold transition ${
+              className={`h-8 rounded-md px-3 text-xs font-medium transition-colors ${
                 buildingFilter === "ALL"
-                  ? "bg-[#111114] text-white"
-                  : "bg-[#f6f5f2] text-stone-600 hover:bg-stone-200"
+                  ? "bg-[#14191F] text-white"
+                  : "border border-[#E2E6EC] bg-white text-[#5C6672] hover:border-[#14191F] hover:text-[#14191F]"
               }`}
             >
-              Tất cả tòa nhà
+              Tất cả tòa
             </button>
             {buildings.map((b) => (
               <button
@@ -436,10 +433,10 @@ export default function AdminStudentsPage() {
                   setBuildingFilter(b.id);
                   setRoomFilter("ALL");
                 }}
-                className={`rounded-xl px-3.5 py-2 text-sm font-extrabold transition ${
+                className={`h-8 rounded-md px-3 text-xs font-medium transition-colors ${
                   buildingFilter === b.id
-                    ? "bg-[#c8102e] text-white shadow-sm"
-                    : "bg-[#f6f5f2] text-stone-700 hover:bg-stone-200"
+                    ? "bg-[#B8142C] text-white"
+                    : "border border-[#E2E6EC] bg-white text-[#5C6672] hover:border-[#14191F] hover:text-[#14191F]"
                 }`}
               >
                 {b.name} ({b.code})
@@ -448,24 +445,24 @@ export default function AdminStudentsPage() {
           </div>
 
           {/* View Mode Toggle */}
-          <div className="inline-flex rounded-2xl bg-[#f6f5f2] p-1 border border-black/8">
+          <div className="inline-flex rounded-md border border-[#CBD2DC] bg-[#FAFAFA] p-0.5">
             <button
               type="button"
               onClick={() => setViewMode("GROUPED")}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-extrabold transition ${
-                viewMode === "GROUPED" ? "bg-white text-[#111114] shadow-sm" : "text-stone-500"
+              className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors ${
+                viewMode === "GROUPED" ? "bg-white text-[#14191F] border border-[#E2E6EC]" : "text-[#5C6672]"
               }`}
             >
-              <LayoutGrid className="h-4 w-4" /> Theo Tòa & Phòng
+              <LayoutGrid className="h-3.5 w-3.5" /> Theo tòa & phòng
             </button>
             <button
               type="button"
               onClick={() => setViewMode("TABLE")}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-extrabold transition ${
-                viewMode === "TABLE" ? "bg-white text-[#111114] shadow-sm" : "text-stone-500"
+              className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors ${
+                viewMode === "TABLE" ? "bg-white text-[#14191F] border border-[#E2E6EC]" : "text-[#5C6672]"
               }`}
             >
-              <List className="h-4 w-4" /> Dạng bảng
+              <List className="h-3.5 w-3.5" /> Dạng bảng
             </button>
           </div>
         </div>
@@ -508,30 +505,28 @@ export default function AdminStudentsPage() {
 
       {/* Main Content */}
       {loading ? (
-        <div className="bento-card flex items-center justify-center rounded-3xl p-16 text-base font-semibold text-stone-500">
-          <Loader2 className="mr-2.5 h-5 w-5 animate-spin text-[#c8102e]" /> Đang tải danh sách sinh viên...
+        <div className="arch-panel flex items-center justify-center p-14 text-sm text-[#5C6672]">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#B8142C]" /> Đang tải danh sách sinh viên...
         </div>
       ) : students.length === 0 ? (
-        <div className="bento-card rounded-3xl p-16 text-center text-stone-500">
-          <Users className="mx-auto mb-3 h-10 w-10 text-stone-300" />
-          <p className="text-base font-bold text-[#111114]">Không có sinh viên nào phù hợp bộ lọc</p>
-          <p className="mt-1 text-sm">Thử đổi trạng thái sang &quot;Đang lưu trú + Chờ duyệt&quot; hoặc chọn tòa nhà khác.</p>
+        <div className="arch-panel p-14 text-center">
+          <Users className="mx-auto mb-2.5 h-8 w-8 text-[#85909E]" />
+          <p className="font-display text-base font-bold text-[#14191F]">Không có sinh viên nào phù hợp bộ lọc</p>
+          <p className="mt-1 text-sm text-[#5C6672]">Thử đổi trạng thái sang Tất cả hoặc chọn tòa nhà khác.</p>
         </div>
       ) : viewMode === "GROUPED" ? (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {groupedByBuilding.map((bg) => (
-            <section key={bg.building.id} className="space-y-3.5">
-              {/* Building Header */}
-              <div className="flex items-center justify-between rounded-2xl bg-[#111114] px-5 py-3.5 text-white">
+            <section key={bg.building.id} className="space-y-3">
+              {/* Building Header — Architectural Roof Beam */}
+              <div className="flex items-center justify-between border border-[#CBD2DC] border-t-4 border-t-[#14191F] bg-white px-4 py-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#c8102e]">
-                    <Building2 className="h-5 w-5 text-white" />
-                  </div>
+                  <Building2 className="h-4 w-4 text-[#B8142C]" />
                   <div>
-                    <h2 className="text-lg font-extrabold leading-tight">
-                      {bg.building.name} <span className="font-mono text-white/60">({bg.building.code})</span>
+                    <h2 className="font-display text-lg font-bold text-[#14191F] leading-tight">
+                      {bg.building.name} <span className="text-sm font-normal text-[#5C6672]">({bg.building.code})</span>
                     </h2>
-                    <p className="text-xs font-semibold text-white/60">
+                    <p className="text-xs text-[#5C6672] tabular-nums">
                       {bg.roomList.length} phòng đang có sinh viên · {bg.totalStudents} sinh viên
                     </p>
                   </div>
@@ -543,36 +538,36 @@ export default function AdminStudentsPage() {
                 {bg.roomList.map(({ room, students: roomStudents }) => {
                   const pct = room.capacity > 0 ? Math.min(100, Math.round((room.current_count / room.capacity) * 100)) : 0;
                   return (
-                    <div key={room.id} className="bento-card overflow-hidden rounded-3xl flex flex-col">
+                    <div key={room.id} className="arch-panel overflow-hidden flex flex-col">
                       {/* Room Header */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/8 bg-[#f6f5f2] px-5 py-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E6EC] bg-[#FAFAFA] px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
-                          <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#c8102e] px-3 py-1 font-mono text-base font-extrabold text-white">
-                            <DoorOpen className="h-4 w-4" />
+                          <span className="inline-flex items-center gap-1.5 font-display text-base font-bold text-[#14191F] tabular-nums">
+                            <DoorOpen className="h-4 w-4 text-[#B8142C]" />
                             {room.room_code}
                           </span>
-                          <span className="text-xs font-bold text-stone-500">Tầng {room.floor}</span>
+                          <span className="text-xs text-[#5C6672] tabular-nums">Tầng {room.floor}</span>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                            className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
                               room.gender_type === "MALE"
-                                ? "bg-blue-100 text-blue-800"
+                                ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]"
                                 : room.gender_type === "FEMALE"
-                                ? "bg-rose-100 text-rose-800"
-                                : "bg-stone-200 text-stone-700"
+                                ? "border-[#FBCFE8] bg-[#FDF2F8] text-[#9D174D]"
+                                : "border-[#CBD2DC] bg-[#F1F3F5] text-[#475569]"
                             }`}
                           >
-                            {room.gender_type === "MALE" ? "Nam" : room.gender_type === "FEMALE" ? "Nữ" : "Trống"}
+                            {room.gender_type === "MALE" ? "Nam" : room.gender_type === "FEMALE" ? "Nữ" : "Linh hoạt"}
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-extrabold text-stone-600">
+                          <span className="text-xs font-semibold text-[#5C6672] tabular-nums">
                             {room.current_count}/{room.capacity} chỗ ({pct}%)
                           </span>
                           <button
                             type="button"
                             onClick={() => openWholeRoomTransfer(room.id, room.building_id)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-[#111114] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#c8102e] transition"
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#CBD2DC] bg-white px-2.5 text-xs font-medium text-[#14191F] hover:border-[#B8142C] hover:text-[#B8142C] transition-colors"
                             title="Chuyển toàn bộ sinh viên phòng này sang phòng khác"
                           >
                             <ArrowRightLeft className="h-3.5 w-3.5" />
@@ -582,22 +577,22 @@ export default function AdminStudentsPage() {
                       </div>
 
                       {/* Students inside Room */}
-                      <ul className="divide-y divide-black/6 p-2">
+                      <ul className="divide-y divide-[#E2E6EC]">
                         {roomStudents.map((st) => {
-                          const badge = STATUS_BADGE[st.status] ?? { label: st.status, cls: "bg-stone-100 text-stone-700" };
+                          const badge = STATUS_BADGE[st.status] ?? { label: st.status, cls: "border border-[#CBD2DC] bg-[#F1F3F5] text-[#475569]" };
                           return (
                             <li
                               key={st.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-3 hover:bg-[#f6f5f2]/70 transition"
+                              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-[#FAFAFA] transition-colors"
                             >
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <p className="font-extrabold text-[#111114] truncate">{st.full_name}</p>
-                                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${badge.cls}`}>
+                                  <p className="text-sm font-semibold text-[#14191F] truncate">{st.full_name}</p>
+                                  <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${badge.cls}`}>
                                     {badge.label}
                                   </span>
                                 </div>
-                                <p className="mt-0.5 font-mono text-xs font-semibold text-stone-500">
+                                <p className="mt-0.5 text-xs text-[#5C6672] tabular-nums">
                                   {st.student_code} · {st.gender === "MALE" ? "Nam" : "Nữ"} · NS: {st.dob}
                                 </p>
                               </div>
@@ -612,23 +607,23 @@ export default function AdminStudentsPage() {
                                       setIndTargetRoomId("");
                                       setIndOverride(false);
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-xl border border-black/12 bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#111114] hover:bg-[#111114] hover:text-white transition"
+                                    className="inline-flex h-7 items-center gap-1 rounded border border-[#CBD2DC] bg-white px-2 text-xs font-medium text-[#14191F] hover:border-[#14191F]"
                                     title="Chuyển sinh viên này sang phòng khác"
                                   >
-                                    <ArrowRightLeft className="h-3.5 w-3.5" /> Chuyển
+                                    <ArrowRightLeft className="h-3 w-3" /> Chuyển
                                   </button>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(st)}
-                                  className="rounded-xl border border-black/12 bg-white p-1.5 text-stone-600 hover:bg-stone-100"
+                                  className="rounded border border-[#CBD2DC] bg-white p-1.5 text-[#5C6672] hover:border-[#14191F] hover:text-[#14191F]"
                                   title="Sửa thông tin sinh viên"
                                 >
                                   <Edit3 className="h-3.5 w-3.5" />
                                 </button>
                                 <Link
                                   href={`/admin/contracts?create_for=${st.id}`}
-                                  className="rounded-xl border border-black/12 bg-white p-1.5 text-[#c8102e] hover:bg-red-50"
+                                  className="rounded border border-[#CBD2DC] bg-white p-1.5 text-[#B8142C] hover:border-[#B8142C] hover:bg-[#FDF2F4]"
                                   title="Tạo / Xem hợp đồng"
                                 >
                                   <FileSignature className="h-3.5 w-3.5" />
@@ -637,7 +632,7 @@ export default function AdminStudentsPage() {
                                   <button
                                     type="button"
                                     onClick={() => handleCheckout(st)}
-                                    className="rounded-xl border border-black/12 bg-white p-1.5 text-stone-500 hover:bg-red-50 hover:text-red-700"
+                                    className="rounded border border-[#CBD2DC] bg-white p-1.5 text-[#5C6672] hover:border-[#B8142C] hover:text-[#B8142C]"
                                     title="Trả phòng / Thanh lý"
                                   >
                                     <LogOut className="h-3.5 w-3.5" />
@@ -657,30 +652,30 @@ export default function AdminStudentsPage() {
         </div>
       ) : (
         /* Table View */
-        <div className="bento-card overflow-x-auto rounded-3xl">
-          <table className="w-full text-left text-[15px]">
-            <thead className="border-b border-black/10 bg-[#111114] text-xs font-extrabold uppercase tracking-wider text-white">
+        <div className="arch-panel overflow-x-auto">
+          <table className="arch-table w-full text-left text-sm">
+            <thead>
               <tr>
-                <th className="px-4 py-4">MSSV / Họ tên</th>
-                <th className="px-4 py-4">Giới tính / Ngày sinh</th>
-                <th className="px-4 py-4">Tòa nhà / Phòng</th>
-                <th className="px-4 py-4">Đợt</th>
-                <th className="px-4 py-4">Trạng thái</th>
-                <th className="px-4 py-4 text-right">Thao tác</th>
+                <th className="px-4 py-3">MSSV / Họ tên</th>
+                <th className="px-4 py-3">Giới tính / Ngày sinh</th>
+                <th className="px-4 py-3">Tòa nhà / Phòng</th>
+                <th className="px-4 py-3">Đợt</th>
+                <th className="px-4 py-3">Trạng thái</th>
+                <th className="px-4 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/6">
+            <tbody>
               {students.map((st) => {
-                const badge = STATUS_BADGE[st.status] ?? { label: st.status, cls: "bg-stone-100 text-stone-700" };
+                const badge = STATUS_BADGE[st.status] ?? { label: st.status, cls: "border border-[#CBD2DC] bg-[#F1F3F5] text-[#475569]" };
                 return (
-                  <tr key={st.id} className="hover:bg-[#f6f5f2]/70 transition">
-                    <td className="px-4 py-3.5">
-                      <p className="font-extrabold text-[#111114]">{st.full_name}</p>
-                      <p className="font-mono text-xs font-semibold text-stone-500">{st.student_code}</p>
+                  <tr key={st.id}>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-[#14191F]">{st.full_name}</p>
+                      <p className="text-xs text-[#5C6672] tabular-nums">{st.student_code}</p>
                     </td>
-                    <td className="px-4 py-3.5">
-                      <p className="font-semibold">{st.gender === "MALE" ? "Nam" : "Nữ"}</p>
-                      <p className="font-mono text-xs text-stone-500">{st.dob}</p>
+                    <td className="px-4 py-3">
+                      <p className="text-[#14191F]">{st.gender === "MALE" ? "Nam" : "Nữ"}</p>
+                      <p className="text-xs text-[#5C6672] tabular-nums">{st.dob}</p>
                     </td>
                     <td className="px-4 py-3.5">
                       <span className="font-mono font-extrabold text-[#c8102e]">{st.rooms.room_code}</span>
@@ -738,7 +733,7 @@ export default function AdminStudentsPage() {
             onSubmit={handleIndividualTransfer}
             className="animate-fade-up w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
           >
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-3.5 text-[#14191F]">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-white/60">Chuyển phòng cá nhân</p>
                 <h3 className="text-lg font-extrabold">{transferStudent.full_name}</h3>
@@ -822,7 +817,7 @@ export default function AdminStudentsPage() {
             onSubmit={handleWholeRoomTransfer}
             className="animate-fade-up w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
           >
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-3.5 text-[#14191F]">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-white/60">Di chuyển tập thể</p>
                 <h3 className="text-lg font-extrabold">Chuyển Cả Phòng sang Phòng Khác</h3>
@@ -955,7 +950,7 @@ export default function AdminStudentsPage() {
             onSubmit={handleSaveEdit}
             className="animate-fade-up w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
           >
-            <div className="obsidian-mesh flex items-center justify-between px-6 py-4 text-white">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-5 py-3.5 text-[#14191F]">
               <h3 className="text-lg font-extrabold">Cập nhật hồ sơ sinh viên</h3>
               <button type="button" onClick={() => setEditStudent(null)} className="rounded-xl bg-white/10 p-1.5">
                 <X className="h-5 w-5" />

@@ -149,17 +149,17 @@ export function AdminCommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/45 pt-[12vh] px-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#14191F]/45 pt-[12vh] px-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={e => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="w-full max-w-xl overflow-hidden border border-[#CBD2DC] bg-white shadow-xl rounded-md"
       >
-        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-          <Search className="h-4 w-4 text-slate-400 shrink-0" />
+        <div className="flex items-center gap-3 border-b border-[#E2E6EC] px-4 py-3">
+          <Search className="h-4 w-4 text-[#64707D] shrink-0" />
           <input
             type="text"
             autoFocus
@@ -169,21 +169,22 @@ export function AdminCommandPalette({
               setActiveIndex(0);
             }}
             placeholder="Nhập mã phòng (201D10), tầng, tòa nhà hoặc lệnh lọc..."
-            className="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            className="w-full bg-transparent text-sm font-medium text-[#14191F] placeholder:text-[#85909E] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Đóng tìm nhanh"
+            className="rounded p-1 text-[#5C6672] hover:bg-[#F4F5F7] hover:text-[#14191F]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="max-h-80 overflow-y-auto p-2 space-y-0.5">
+        <div className="max-h-80 overflow-y-auto p-1.5 space-y-0.5">
           {items.length === 0 ? (
-            <p className="py-8 text-center text-sm font-medium text-slate-500">
-              Không tìm thấy kết quả phù hợp.
+            <p className="py-8 text-center text-sm text-[#5C6672]">
+              Không tìm thấy kết quả phù hợp. Thử nhập mã phòng khác.
             </p>
           ) : (
             items.map((item, idx) => {
@@ -195,8 +196,8 @@ export function AdminCommandPalette({
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => executeItem(item)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition",
-                    active ? "bg-red-50 text-[#c8102e]" : "text-slate-800 hover:bg-slate-50"
+                    "flex w-full items-center justify-between gap-3 rounded px-3 py-2 text-left transition-colors",
+                    active ? "bg-[#FDF2F4] text-[#B8142C]" : "text-[#14191F] hover:bg-[#FAFAFA]"
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -210,12 +211,12 @@ export function AdminCommandPalette({
                       <Filter className="h-4 w-4 shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold">{item.label}</p>
-                      <p className="truncate text-xs text-slate-500 tabular-nums">{item.sub}</p>
+                      <p className="truncate text-sm font-semibold">{item.label}</p>
+                      <p className="truncate text-xs text-[#5C6672] tabular-nums">{item.sub}</p>
                     </div>
                   </div>
                   {active && (
-                    <kbd className="rounded bg-white border border-red-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#c8102e]">
+                    <kbd className="rounded border border-[#F2BFC7] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#B8142C]">
                       Enter
                     </kbd>
                   )}

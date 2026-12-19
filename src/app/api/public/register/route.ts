@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/admin";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { getVietnameseErrorMessage } from "@/lib/error-messages";
+import { notifyNewRegistrationTelegram } from "@/lib/telegram";
 import type { DynamicField } from "@/lib/types";
 
 const MAX_PAYLOAD_BYTES = 10 * 1024; // 10KB limit
@@ -114,6 +115,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const rawPreferredBed = data.extra_data?.preferred_bed;
+    const preferredBed =
+      typeof rawPreferredBed === "string" && rawPreferredBed.trim()
+        ? rawPreferredBed.trim().slice(0, 30)
+        : null;
+    if (preferredBed) {
+      sanitizedExtra.preferred_bed = preferredBed;
+    }
+
     const { data: rpcRes, error: rpcErr } = await supabase.rpc("register_dorm_room", {
       p_room_id: data.room_id,
       p_student_code: data.student_code,
@@ -149,6 +159,34 @@ export async function POST(request: NextRequest) {
         { status: 409 }
       );
     }
+
+    const extraSummary = dynamicFields
+      .map(f => {
+        const v = sanitizedExtra[f.id];
+        if (v === undefined || v === null || v === "") return null;
+        return {
+          label: f.label,
+          value: typeof v === "boolean" ? (v ? "Có" : "Không") : String(v),
+        };
+      })
+      .filter((x): x is { label: string; value: string } => x !== null);
+
+    // Send Telegram alert asynchronously after returning response (non-blocking)
+    after(async () => {
+      try {
+        await notifyNewRegistrationTelegram({
+          registrationId: result.registration_id,
+          studentCode: data.student_code,
+          fullName: data.full_name,
+          gender: data.gender,
+          roomCode: result.room_code,
+          preferredBed,
+          extraSummary,
+        });
+      } catch (notifyErr) {
+        console.error("Telegram notify error:", notifyErr);
+      }
+    });
 
     return NextResponse.json(
       {

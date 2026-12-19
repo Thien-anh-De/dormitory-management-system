@@ -1,6 +1,7 @@
 "use client";
 
 import { Command, Grid2x2, LayoutGrid } from "lucide-react";
+import { ROOM_STATUS_META } from "@/lib/admin-ui";
 import { cn } from "@/lib/utils";
 
 export type AdminStatusFilter = "ALL" | "AVAILABLE" | "FULL" | "OVER" | "LOCKED";
@@ -30,12 +31,6 @@ export function AdminTelemetryStrip({
   onOpenCommandPalette,
 }: AdminTelemetryStripProps) {
   const total = Math.max(1, counts.total);
-  const pct = {
-    available: (counts.available / total) * 100,
-    full: (counts.full / total) * 100,
-    over: (counts.over / total) * 100,
-    locked: (counts.locked / total) * 100,
-  };
 
   const segments: Array<{
     key: AdminStatusFilter;
@@ -45,17 +40,45 @@ export function AdminTelemetryStrip({
     bar: string;
     widthPct?: number;
   }> = [
-    { key: "ALL", label: "Tất cả", count: counts.total, dot: "bg-slate-900", bar: "" },
-    { key: "AVAILABLE", label: "Còn trống", count: counts.available, dot: "bg-emerald-500", bar: "bg-emerald-500", widthPct: pct.available },
-    { key: "FULL", label: "Đã đầy", count: counts.full, dot: "bg-[#c8102e]", bar: "bg-[#c8102e]", widthPct: pct.full },
-    { key: "OVER", label: "Vượt chỗ", count: counts.over, dot: "bg-amber-500", bar: "bg-amber-500", widthPct: pct.over },
-    { key: "LOCKED", label: "Khóa/Bảo trì", count: counts.locked, dot: "bg-slate-400", bar: "bg-slate-400", widthPct: pct.locked },
+    { key: "ALL", label: "Tất cả", count: counts.total, dot: "bg-[#14191F]", bar: "" },
+    {
+      key: "AVAILABLE",
+      label: ROOM_STATUS_META.AVAILABLE.label,
+      count: counts.available,
+      dot: ROOM_STATUS_META.AVAILABLE.dot,
+      bar: ROOM_STATUS_META.AVAILABLE.bar,
+      widthPct: (counts.available / total) * 100,
+    },
+    {
+      key: "FULL",
+      label: ROOM_STATUS_META.FULL.label,
+      count: counts.full,
+      dot: ROOM_STATUS_META.FULL.dot,
+      bar: ROOM_STATUS_META.FULL.bar,
+      widthPct: (counts.full / total) * 100,
+    },
+    {
+      key: "OVER",
+      label: ROOM_STATUS_META.OVER.label,
+      count: counts.over,
+      dot: ROOM_STATUS_META.OVER.dot,
+      bar: ROOM_STATUS_META.OVER.bar,
+      widthPct: (counts.over / total) * 100,
+    },
+    {
+      key: "LOCKED",
+      label: ROOM_STATUS_META.LOCKED.label,
+      count: counts.locked,
+      dot: ROOM_STATUS_META.LOCKED.dot,
+      bar: ROOM_STATUS_META.LOCKED.bar,
+      widthPct: (counts.locked / total) * 100,
+    },
   ];
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs space-y-2.5">
-      {/* Segmented Status Distribution Bar */}
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
+    <div className="arch-panel px-4 py-2.5 space-y-2">
+      {/* Slim segmented distribution bar */}
+      <div className="flex h-1.5 w-full overflow-hidden bg-[#F1F3F5]">
         {segments
           .filter(s => s.key !== "ALL" && s.count > 0)
           .map(seg => (
@@ -68,15 +91,15 @@ export function AdminTelemetryStrip({
               className={cn(
                 "h-full transition-opacity hover:opacity-85",
                 seg.bar,
-                statusFilter !== "ALL" && statusFilter !== seg.key && "opacity-30"
+                statusFilter !== "ALL" && statusFilter !== seg.key && "opacity-25"
               )}
             />
           ))}
       </div>
 
-      {/* Single-line Telemetry Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Single-line compact status filter controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1">
           {segments.map(seg => {
             const active = statusFilter === seg.key;
             return (
@@ -85,54 +108,56 @@ export function AdminTelemetryStrip({
                 type="button"
                 onClick={() => onStatusChange(seg.key)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs sm:text-sm font-bold transition tabular-nums",
+                  "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors tabular-nums",
                   active
-                    ? "border-[#c8102e] bg-red-50/40 text-[#c8102e]"
-                    : "border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100"
+                    ? "border-[#14191F] bg-[#14191F] text-white"
+                    : "border-[#E2E6EC] bg-white text-[#14191F] hover:border-[#14191F]"
                 )}
               >
-                <span className={cn("h-2 w-2 rounded-full shrink-0", seg.dot)} />
+                <span className={cn("h-2 w-2 rounded-[2px] shrink-0", active ? "bg-white" : seg.dot)} />
                 <span>{seg.label}</span>
-                <span className="font-mono font-extrabold text-slate-900">{seg.count}</span>
+                <span className={cn("font-semibold", active ? "text-white/90" : "text-[#5C6672]")}>
+                  {seg.count}
+                </span>
               </button>
             );
           })}
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+          <div className="inline-flex rounded-md border border-[#CBD2DC] bg-[#FAFAFA] p-0.5">
             <button
               type="button"
               onClick={() => onDensityChange("OVERVIEW")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition",
-                density === "OVERVIEW" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
+                "inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-medium transition-colors",
+                density === "OVERVIEW" ? "bg-white text-[#14191F] border border-[#E2E6EC]" : "text-[#5C6672] hover:text-[#14191F]"
               )}
             >
               <Grid2x2 className="h-3.5 w-3.5" />
-              Tổng quan 300P
+              <span>Thu gọn</span>
             </button>
             <button
               type="button"
               onClick={() => onDensityChange("DETAIL")}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition",
-                density === "DETAIL" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
+                "inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-medium transition-colors",
+                density === "DETAIL" ? "bg-white text-[#14191F] border border-[#E2E6EC]" : "text-[#5C6672] hover:text-[#14191F]"
               )}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              Chi tiết
+              <span>Chi tiết</span>
             </button>
           </div>
 
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-[#c8102e] transition"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#CBD2DC] bg-white px-2.5 text-xs font-medium text-[#5C6672] hover:border-[#14191F] hover:text-[#14191F] transition-colors"
           >
             <Command className="h-3.5 w-3.5" />
-            <span>Tìm nhanh</span>
-            <kbd className="hidden sm:inline rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px]">
+            <span className="hidden sm:inline">Tìm nhanh</span>
+            <kbd className="rounded border border-[#E2E6EC] bg-[#FAFAFA] px-1 text-[10px] font-semibold text-[#5C6672]">
               Ctrl+K
             </kbd>
           </button>

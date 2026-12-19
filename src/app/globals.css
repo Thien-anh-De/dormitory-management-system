@@ -1,24 +1,47 @@
 @import "tailwindcss";
 
 :root {
-  --brand: #c8102e;
-  --brand-bright: #dc2626;
-  --brand-dark: #991b1b;
-  --brand-soft: #fef2f2;
-  --obsidian: #111114;
-  --obsidian-soft: #1c1c21;
+  /* Hướng A — Kiến trúc & Khách sạn Đô thị (Architectural Hospitality) */
+  --bg: #fafafa;
+  --bg-app: #f4f5f7;
   --surface: #ffffff;
-  --bg: #f8fafc;
-  --bg-muted: #f1f5f9;
-  --border-subtle: #e2e8f0;
-  --radius: 16px;
+  --surface-subtle: #f4f5f7;
+  --surface-rail: #f9fafb;
+  --ink: #14191f;
+  --muted: #5c6672;
+  --subtle: #64707d;
+  --border: #e2e6ec;
+  --border-strong: #cbd2dc;
+  --brand: #b8142c;
+  --brand-hover: #961024;
+  --brand-soft: #fdf2f4;
+  --brand-border: #f2bfc7;
+  /* Semantic statuses — consistent across Student & Admin */
+  --avail: #166534;
+  --avail-soft: #ecfdf5;
+  --avail-border: #bbf7d0;
+  --full: #b8142c;
+  --full-soft: #fdf2f4;
+  --full-border: #f2bfc7;
+  --warn: #9a3412;
+  --warn-soft: #fff7ed;
+  --warn-border: #fdba74;
+  --locked: #475569;
+  --locked-soft: #f1f3f5;
+  --locked-border: #cbd2dc;
+  --gender-male: #1d4ed8;
+  --gender-male-soft: #eff6ff;
+  --gender-female: #9d174d;
+  --gender-female-soft: #fdf2f8;
+  --radius-control: 6px;
+  --radius-panel: 4px;
 }
 
 @theme inline {
   --color-background: var(--bg);
-  --color-foreground: #111114;
-  --font-sans: var(--font-sans-vn), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: var(--font-mono-vn), ui-monospace, SFMono-Regular, monospace;
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-be-vietnam), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-bricolage), var(--font-be-vietnam), sans-serif;
 }
 
 html {
@@ -26,83 +49,94 @@ html {
   scroll-behavior: smooth;
 }
 
-html, body {
+html,
+body {
   background-color: var(--bg);
-  color: #111114;
-  font-family: var(--font-sans-vn), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  font-family: var(--font-be-vietnam), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-input, select, textarea {
-  color: #111114;
+.font-display {
+  font-family: var(--font-bricolage), var(--font-be-vietnam), sans-serif;
+}
+
+input,
+select,
+textarea {
+  color: var(--ink);
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #9ca3af;
+  color: #85909e;
+}
+
+/* Keyboard focus ring across all interactive elements */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Brand surfaces */
-.brand-gradient {
-  background: linear-gradient(135deg, #c8102e 0%, #e11d48 50%, #991b1b 100%);
-}
-
-.obsidian-mesh {
-  background-color: #111114;
+/* Architectural elevation background for the Building Cutaway signature */
+.cutaway-paper {
+  background-color: #ffffff;
   background-image:
-    radial-gradient(circle at 15% 20%, rgba(200, 16, 46, 0.32) 0%, transparent 45%),
-    radial-gradient(circle at 88% 80%, rgba(225, 29, 72, 0.18) 0%, transparent 42%);
+    linear-gradient(to right, rgba(20, 25, 31, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 25, 31, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
-.brand-text {
-  background: linear-gradient(135deg, #c8102e 0%, #ef4444 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* Shared structural surface helper */
+.arch-panel {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
 }
 
-.bento-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+.arch-table th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: #fafafa;
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
 }
 
-.glass-bar {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(17, 17, 20, 0.08);
+.arch-table td {
+  border-bottom: 1px solid var(--border);
 }
 
-/* Ticket / Boarding Pass divider */
-.pass-divider {
-  position: relative;
-  border-top: 2px dashed rgba(17, 17, 20, 0.14);
-}
-.pass-divider::before,
-.pass-divider::after {
-  content: "";
-  position: absolute;
-  top: -11px;
-  width: 20px;
-  height: 20px;
-  border-radius: 9999px;
-  background-color: var(--bg);
-  border: 1px solid rgba(17, 17, 20, 0.09);
-}
-.pass-divider::before {
-  left: -31px;
-}
-.pass-divider::after {
-  right: -31px;
+.arch-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
-/* Hide scrollbars nicely for pill scrollers */
+.arch-table tbody tr:hover {
+  background: #fafafa;
+}
+
+/* Hatching for locked or maintenance rooms */
+.hatch-locked {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(92, 102, 114, 0.08) 6px,
+    rgba(92, 102, 114, 0.08) 12px
+  );
+}
+
+/* Hide scrollbars nicely for horizontal tabs */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -111,54 +145,62 @@ textarea::placeholder {
   scrollbar-width: none;
 }
 
-/* Animations */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
+/* Purposeful motion: single mode reveal & interactive feedback */
+@keyframes viewReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(28px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25%, 75% { transform: translateX(-5px); }
-  50%      { transform: translateX(5px); }
-}
-@keyframes pulseRing {
-  0%   { box-shadow: 0 0 0 0 rgba(200, 16, 46, 0.45); }
-  70%  { box-shadow: 0 0 0 14px rgba(200, 16, 46, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(200, 16, 46, 0); }
-}
-@keyframes shimmer {
-  from { background-position: -200% center; }
-  to   { background-position: 200% center; }
-}
-
-.animate-fade-up       { animation: fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-.animate-slide-right   { animation: slideInRight 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-.animate-shake         { animation: shake 0.35s ease-in-out; }
-.animate-pulse-ring    { animation: pulseRing 2.3s infinite; }
 
 @keyframes sheetUp {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% center;
+  }
+  to {
+    background-position: 200% center;
+  }
+}
+
+.animate-view-reveal {
+  animation: viewReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-sheet-up {
-  animation: sheetUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.blueprint-grid {
-  background-color: #f8fafc;
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 24px 24px;
+  animation: sheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background: linear-gradient(90deg, #f1f3f5 25%, #e6e9ee 50%, #f1f3f5 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
+}
+
+/* Respect user preference for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

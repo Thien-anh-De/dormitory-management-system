@@ -102,48 +102,48 @@ export function RoomDetailDrawer({ room, amenities, onClose, onUpdated }: RoomDe
   }
 
   const inputClass =
-    "min-h-[46px] w-full rounded-2xl border-2 border-stone-200 bg-[#f6f5f2] px-3.5 text-base font-medium focus:border-[#c8102e] focus:bg-white focus:outline-none";
+    "h-10 w-full rounded-md border border-[#CBD2DC] bg-white px-3 text-sm text-[#14191F] focus:border-[#B8142C] focus:outline-none";
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs">
-      <div className="animate-slide-right flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-        {/* Obsidian Header */}
-        <div className="obsidian-mesh flex items-center justify-between px-6 py-5 text-white">
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#14191F]/45">
+      <div className="flex h-full w-full max-w-lg flex-col border-l border-[#CBD2DC] bg-white">
+        {/* Crisp Architectural Drawer Header */}
+        <div className="flex items-center justify-between border-b border-[#CBD2DC] bg-[#FAFAFA] px-5 py-4">
           <div>
-            <span className="rounded-full bg-[#c8102e] px-2.5 py-0.5 text-xs font-extrabold uppercase">
-              Tầng {room.floor}
-            </span>
-            <h2 className="mt-1.5 font-mono text-2xl font-extrabold">Phòng {room.room_code}</h2>
-            <p className="text-sm text-white/75">
-              Sĩ số hiện tại: <strong className="text-white">{room.current_count}/{room.capacity} chỗ</strong>
+            <p className="text-xs text-[#5C6672] tabular-nums">
+              Tầng {room.floor} · Sĩ số hiện tại {room.current_count}/{room.capacity} chỗ
             </p>
+            <h2 className="mt-0.5 font-display text-2xl font-bold tracking-tight text-[#14191F]">
+              Phòng {room.room_code}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-white/10 p-2 text-white/75 hover:bg-white/20 hover:text-white"
+            aria-label="Đóng chi tiết phòng"
+            className="rounded-md p-1.5 text-[#5C6672] hover:bg-[#E2E6EC] hover:text-[#14191F]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {errorMsg && (
-            <div className="animate-shake rounded-2xl border border-red-200 bg-red-50 p-3.5 text-sm font-bold text-red-700">
+            <div className="border border-[#F2BFC7] bg-[#FDF2F4] p-3 text-sm font-medium text-[#B8142C]">
               {errorMsg}
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3.5">
             <div>
-              <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-stone-600">
+              <label className="mb-1 block text-xs font-medium text-[#5C6672]">
                 Sức chứa (0 = Bảo trì)
               </label>
               <input type="number" min={0} value={capacity} onChange={e => setCapacity(Number(e.target.value))} className={inputClass} />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-stone-600">
+              <label className="mb-1 block text-xs font-medium text-[#5C6672]">
                 Giá / tháng (VNĐ)
               </label>
               <input type="number" min={0} step={10000} value={price} onChange={e => setPrice(Number(e.target.value))} className={inputClass} />
@@ -151,7 +151,7 @@ export function RoomDetailDrawer({ room, amenities, onClose, onUpdated }: RoomDe
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-stone-600">
+            <label className="mb-1 block text-xs font-medium text-[#5C6672]">
               Chế độ giới tính
             </label>
             <select

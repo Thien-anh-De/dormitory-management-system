@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GraduationCap, Search, BedDouble, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import {
-  HotlineFloatingPill,
   HotlineFooterItem,
-  HotlineTopBarItem,
+  HotlineHeaderItem,
 } from "@/components/public/HotlineSupport";
 import { cn } from "@/lib/utils";
 
@@ -14,89 +13,83 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      {/* Top institutional strip */}
-      <div className="brand-gradient px-4 py-2 text-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <span className="text-xs sm:text-[13px] font-bold tracking-wider uppercase">
-            Trường Đại học Hà Nội (HANU) · Cổng Đăng Ký Ký Túc Xá Trực Tuyến
-          </span>
-          <HotlineTopBarItem />
-        </div>
-      </div>
-
-      {/* Glassmorphic sticky navigation */}
-      <header className="sticky top-0 z-30 glass-bar">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link href="/" className="group flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#c8102e] text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
-              <GraduationCap className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
-                KTX <span className="brand-text">HANU</span>
+    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#14191F]">
+      {/* Architectural header — clean white surface with 1px structural border */}
+      <header className="sticky top-0 z-30 border-b border-[#E2E6EC] bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-3.5">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md bg-[#B8142C] font-display text-xs sm:text-sm font-bold tracking-tight text-white"
+            >
+              HN
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-sm sm:text-lg font-bold tracking-tight text-[#14191F] leading-none truncate">
+                <span className="sm:hidden">KTX HANU</span>
+                <span className="hidden sm:inline">Ký túc xá HANU</span>
               </p>
-              <p className="text-xs sm:text-[13px] font-medium text-slate-500 leading-tight">
-                Hệ thống Nội trú Sinh viên
+              <p className="mt-0.5 text-xs text-[#5C6672] truncate hidden sm:block">
+                Trường Đại học Hà Nội
               </p>
             </div>
           </Link>
 
-          <nav className="flex items-center gap-1.5 sm:gap-2">
+          <nav aria-label="Điều hướng chính" className="flex items-center gap-1 sm:gap-2 shrink-0">
             <Link
               href="/"
               className={cn(
-                "flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm sm:text-[15px] font-bold transition-all",
+                "rounded-md px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap",
                 pathname === "/"
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
+                  ? "bg-[#14191F] text-white"
+                  : "text-[#5C6672] hover:bg-[#F4F5F7] hover:text-[#14191F]"
               )}
             >
-              <BedDouble className="h-4 w-4" />
-              <span>Chọn phòng ở</span>
+              Chọn phòng
             </Link>
             <Link
               href="/tra-cuu"
               className={cn(
-                "flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm sm:text-[15px] font-bold transition-all",
+                "rounded-md px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap",
                 pathname === "/tra-cuu"
-                  ? "bg-[#c8102e] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
+                  ? "bg-[#14191F] text-white"
+                  : "text-[#5C6672] hover:bg-[#F4F5F7] hover:text-[#14191F]"
               )}
             >
-              <Search className="h-4 w-4" />
-              <span>Tra cứu hồ sơ</span>
+              Tra cứu
             </Link>
           </nav>
+
+          <HotlineHeaderItem />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {children}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-6 text-sm text-slate-600">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 pb-14 sm:pb-0">
-          <p className="font-medium">
-            © 2026 Ban Quản lý Ký túc xá — Trường Đại học Hà Nội (HANU)
-          </p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <footer className="border-t border-[#E2E6EC] bg-white py-6 text-sm text-[#5C6672]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:px-6 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="font-medium text-[#14191F]">
+              Ban Quản lý Ký túc xá — Trường Đại học Hà Nội
+            </p>
+            <p className="mt-0.5 text-xs text-[#5C6672]">
+              Email: ktx@hanu.edu.vn
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
             <HotlineFooterItem />
-            <span>
-              Email: <strong className="text-slate-900">ktx@hanu.edu.vn</strong>
-            </span>
             <Link
               href="/admin/login"
-              className="inline-flex items-center gap-1.5 font-semibold text-slate-500 hover:text-[#c8102e] transition"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5C6672] hover:text-[#B8142C] transition-colors"
             >
               <ShieldCheck className="h-4 w-4" />
-              Cổng quản trị
+              <span>Cổng quản lý</span>
             </Link>
           </div>
         </div>
       </footer>
-
-      <HotlineFloatingPill />
     </div>
   );
 }

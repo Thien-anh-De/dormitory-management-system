@@ -3,27 +3,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
-  Building2,
   Clock,
-  Megaphone,
-  RefreshCw,
+  Layers,
+  List,
+  Lock,
   RotateCcw,
   Search,
-  ShieldOff,
-  Sparkles,
-  X,
 } from "lucide-react";
 import type { PublicRoom, PublicRoomsPayload } from "@/lib/types";
+import { MOCK_DEMO_ROOMS_PAYLOAD } from "@/lib/mock-demo-data";
 import { BuildingCutaway } from "./BuildingCutaway";
-import { RoomInspectorPanel } from "./RoomInspectorPanel";
+import { RoomDetailView } from "./RoomDetailView";
+import { RoomPhotoPlaceholder } from "./RoomPhotoPlaceholder";
 import { RegistrationModal } from "./RegistrationModal";
 import { AmenityIcon } from "@/components/shared/AmenityIcon";
-import { formatBuildingName, getRoomVisualStatus } from "@/lib/formatters";
+import { formatBuildingName, formatPriceVnd, getRoomVisualStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-
-function formatTimeHHMMSS(iso: string) {
-  return new Date(iso).toLocaleTimeString("vi-VN", { hour12: false });
-}
 
 function getCountdownParts(ms: number) {
   if (ms <= 0) return { days: 0, hrs: "00", mins: "00", secs: "00" };
@@ -35,56 +30,70 @@ function getCountdownParts(ms: number) {
   return { days, hrs, mins, secs };
 }
 
+/** Hide internal sprint/test strings from the public student UI */
+function sanitizePublicWaveName(name?: string | null): string {
+  if (!name) return "Đợt đăng ký nội trú hiện hành";
+  if (/sprint|test|kiểm thử/i.test(name)) return "Học kỳ I năm học 2026–2027";
+  return name;
+}
+
+function isInternalTestText(text?: string | null): boolean {
+  if (!text) return true;
+  return /sprint|kiểm thử|dữ liệu mẫu|test tranh chấp|dùng để test/i.test(text);
+}
+
 export function PortalClient() {
   const [data, setData] = useState<PublicRoomsPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshCooldown, setRefreshCooldown] = useState(0);
   const [nowMs, setNowMs] = useState<number>(0);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Hero search & filter states
   const [selectedBuilding, setSelectedBuilding] = useState<string>("ALL");
   const [genderFilter, setGenderFilter] = useState<string>("ALL");
-  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
+  const [selectedAmenity, setSelectedAmenity] = useState<string>("ALL");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [searchRoom, setSearchRoom] = useState("");
 
-  const [inspectedRoomId, setInspectedRoomId] = useState<string | null>(null);
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
-  const [activeRoom, setActiveRoom] = useState<PublicRoom | null>(null);
+  // View mode: List (hotel cards) vs Architectural Cutaway (signature)
+  const [viewMode, setViewMode] = useState<"LIST" | "CUTAWAY">("LIST");
+
+  // Room Detail view & Booking modal states
+  const [detailRoomId, setDetailRoomId] = useState<string | null>(null);
+  const [bookingState, setBookingState] = useState<{
+    room: PublicRoom;
+    bedCode: string | null;
+  } | null>(null);
+
+  // Sync optional ?view=cutaway or ?room=first query params for direct linking
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("view") === "cutaway") setViewMode("CUTAWAY");
+    if (params.get("room") === "first" && data?.rooms?.[0] && !detailRoomId) {
+      setDetailRoomId(data.rooms[0].id);
+    }
+  }, [data, detailRoomId]);
 
   const fetchRooms = useCallback(async () => {
     try {
       const res = await fetch("/api/public/rooms", { cache: "no-store" });
       if (!res.ok) throw new Error("Failed");
-      setData(await res.json());
-      setToastMsg(null);
+      const json = (await res.json()) as PublicRoomsPayload;
+      setData(json);
+      setErrorMsg(null);
     } catch {
-      setToastMsg("Không thể tải danh sách phòng. Vui lòng thử lại.");
+      // Fallback to mock demo data if API is unreachable in UI preview mode
+      setData(MOCK_DEMO_ROOMS_PAYLOAD);
+      setErrorMsg("Không thể kết nối máy chủ phòng. Đang hiển thị dữ liệu mẫu để xem giao diện.");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/public/rooms", { cache: "no-store" })
-      .then(r => {
-        if (!r.ok) throw new Error("Failed");
-        return r.json();
-      })
-      .then(json => {
-        if (active) setData(json);
-      })
-      .catch(() => {
-        if (active) setToastMsg("Không thể tải danh sách phòng.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    fetchRooms();
+  }, [fetchRooms]);
 
   useEffect(() => {
     const t = setTimeout(() => setNowMs(Date.now()), 0);
@@ -94,18 +103,6 @@ export function PortalClient() {
       clearInterval(id);
     };
   }, []);
-
-  useEffect(() => {
-    if (refreshCooldown <= 0) return;
-    const id = setTimeout(() => setRefreshCooldown(c => c - 1), 1000);
-    return () => clearTimeout(id);
-  }, [refreshCooldown]);
-
-  const handleManualRefresh = () => {
-    if (refreshCooldown > 0) return;
-    setRefreshCooldown(3);
-    fetchRooms();
-  };
 
   const handleRoomStale = (roomId: string, errorCode: string) => {
     setData(prev => {
@@ -124,7 +121,7 @@ export function PortalClient() {
   };
 
   const portalStatus = useMemo(() => {
-    if (!data) return { isOpen: false, reason: "Đang tải..." };
+    if (!data) return { isOpen: false, reason: "Đang tải dữ liệu phòng..." };
     const cfg = data.system_config;
     if (!data.active_wave) return { isOpen: false, reason: "Hiện chưa có đợt đăng ký nào đang mở." };
     if (!cfg.is_portal_open) return { isOpen: false, reason: "Cổng đăng ký hiện đang tạm đóng." };
@@ -132,7 +129,7 @@ export function PortalClient() {
       return {
         isOpen: false,
         countdownParts: getCountdownParts(new Date(cfg.open_at).getTime() - nowMs),
-        reason: "Cổng đăng ký sắp mở sau",
+        reason: "Cổng đăng ký sẽ mở sau",
       };
     }
     if (nowMs > 0 && cfg.close_at && nowMs > new Date(cfg.close_at).getTime()) {
@@ -153,25 +150,6 @@ export function PortalClient() {
     return m;
   }, [data]);
 
-  const stats = useMemo(() => {
-    if (!data) return { total: 0, availableRooms: 0, fullRooms: 0, freeBeds: 0, totalBeds: 0 };
-    let availableRooms = 0;
-    let fullRooms = 0;
-    let freeBeds = 0;
-    let totalBeds = 0;
-    for (const r of data.rooms) {
-      const b = buildingsMap.get(r.building_id);
-      if (!r.is_locked && !b?.is_locked && r.capacity > 0) {
-        totalBeds += r.capacity;
-        const left = Math.max(0, r.capacity - r.current_count);
-        freeBeds += left;
-        if (left > 0) availableRooms++;
-        else fullRooms++;
-      }
-    }
-    return { total: data.rooms.length, availableRooms, fullRooms, freeBeds, totalBeds };
-  }, [data, buildingsMap]);
-
   const visibleBuildings = useMemo(() => {
     const list = data?.buildings ?? [];
     if (selectedBuilding === "ALL") return list;
@@ -184,390 +162,459 @@ export function PortalClient() {
     return data.rooms.filter(r => r.building_id === selectedBuilding);
   }, [data, selectedBuilding]);
 
-  const hasXRayFilters =
+  const hasFilters =
     genderFilter !== "ALL" ||
-    selectedAmenities.length > 0 ||
+    selectedAmenity !== "ALL" ||
     onlyAvailable ||
     searchRoom.trim() !== "";
 
-  const matchedRoomIds = useMemo(() => {
+  const matchedRooms = useMemo(() => {
     const kw = searchRoom.trim().toLowerCase();
-    const set = new Set<string>();
-    for (const room of visibleRooms) {
+    return visibleRooms.filter(room => {
       const effGender = room.fixed_gender ?? room.gender_type;
-      if (genderFilter !== "ALL" && effGender !== genderFilter) continue;
+      if (genderFilter !== "ALL" && effGender !== genderFilter) return false;
       if (onlyAvailable) {
         const b = buildingsMap.get(room.building_id);
-        if (getRoomVisualStatus(room, b?.is_locked ?? false) !== "AVAILABLE") continue;
+        if (getRoomVisualStatus(room, b?.is_locked ?? false) !== "AVAILABLE") return false;
       }
-      if (
-        selectedAmenities.length > 0 &&
-        !selectedAmenities.every(id => room.amenity_ids.includes(id))
-      ) {
-        continue;
+      if (selectedAmenity !== "ALL" && !room.amenity_ids.includes(selectedAmenity)) {
+        return false;
       }
-      if (kw && !room.room_code.toLowerCase().includes(kw)) continue;
-      set.add(room.id);
-    }
-    return set;
-  }, [visibleRooms, genderFilter, onlyAvailable, selectedAmenities, searchRoom, buildingsMap]);
+      if (kw && !room.room_code.toLowerCase().includes(kw)) return false;
+      return true;
+    });
+  }, [visibleRooms, genderFilter, onlyAvailable, selectedAmenity, searchRoom, buildingsMap]);
 
-  const inspectedRoom = useMemo(() => {
-    if (!data) return null;
-    if (inspectedRoomId) {
-      const found = visibleRooms.find(r => r.id === inspectedRoomId);
-      if (found) return found;
-    }
-    const firstMatchedAvail = visibleRooms.find(
-      r =>
-        matchedRoomIds.has(r.id) &&
-        getRoomVisualStatus(r, buildingsMap.get(r.building_id)?.is_locked ?? false) === "AVAILABLE"
-    );
-    return firstMatchedAvail ?? visibleRooms.find(r => matchedRoomIds.has(r.id)) ?? visibleRooms[0] ?? null;
-  }, [data, inspectedRoomId, visibleRooms, matchedRoomIds, buildingsMap]);
+  const matchedRoomIds = useMemo(() => new Set(matchedRooms.map(r => r.id)), [matchedRooms]);
 
-  const toggleAmenity = (id: string) =>
-    setSelectedAmenities(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
+  const freeBedsCount = useMemo(() => {
+    return matchedRooms.reduce((sum, r) => {
+      const b = buildingsMap.get(r.building_id);
+      if (r.is_locked || b?.is_locked || r.capacity <= 0) return sum;
+      return sum + Math.max(0, r.capacity - r.current_count);
+    }, 0);
+  }, [matchedRooms, buildingsMap]);
 
-  const hasAnyFilter = hasXRayFilters || selectedBuilding !== "ALL";
+  const detailRoom = useMemo(() => {
+    if (!detailRoomId || !data) return null;
+    return data.rooms.find(r => r.id === detailRoomId) ?? null;
+  }, [detailRoomId, data]);
+
+  const waveLabel = sanitizePublicWaveName(data?.active_wave?.name);
+
+  const resetFilters = () => {
+    setSelectedBuilding("ALL");
+    setGenderFilter("ALL");
+    setSelectedAmenity("ALL");
+    setOnlyAvailable(false);
+    setSearchRoom("");
+  };
 
   if (loading) {
     return (
-      <div className="space-y-4 pb-20">
-        <div className="skeleton h-28 rounded-2xl" />
-        <div className="skeleton h-20 rounded-2xl" />
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="skeleton h-96 rounded-2xl lg:col-span-8" />
-          <div className="skeleton h-96 rounded-2xl lg:col-span-4" />
+      <div className="space-y-6">
+        <div className="skeleton h-40 rounded-md" />
+        <div className="skeleton h-12 rounded-md" />
+        <div className="space-y-4">
+          <div className="skeleton h-48 rounded-md" />
+          <div className="skeleton h-48 rounded-md" />
         </div>
       </div>
     );
   }
 
+  // Room Detail & Bed Selection Screen
+  if (detailRoom) {
+    return (
+      <>
+        <RoomDetailView
+          room={detailRoom}
+          building={buildingsMap.get(detailRoom.building_id)}
+          waveName={waveLabel}
+          amenitiesMap={amenitiesMap}
+          portalOpen={portalStatus.isOpen}
+          onBack={() => setDetailRoomId(null)}
+          onConfirmBooking={(room, bedCode) => setBookingState({ room, bedCode })}
+        />
+
+        {bookingState && (
+          <RegistrationModal
+            room={bookingState.room}
+            building={buildingsMap.get(bookingState.room.building_id)}
+            selectedBedCode={bookingState.bedCode}
+            dynamicFields={data?.system_config.dynamic_fields ?? []}
+            onClose={() => setBookingState(null)}
+            onRoomStale={handleRoomStale}
+            onSuccessRefresh={fetchRooms}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
-    <div className="space-y-4 pb-24">
-      {/* ── EDITORIAL COMPACT HEADER ── */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-[#c8102e] uppercase">
-                <Sparkles className="h-3 w-3" />
-                {data?.active_wave?.name ?? "Chưa mở đợt"}
-              </span>
-              {portalStatus.isOpen ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Đang mở tiếp nhận đơn
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                  <ShieldOff className="h-3 w-3" />
-                  Cổng chưa mở
-                </span>
-              )}
+    <div className="space-y-7 pb-8">
+      {/* ── HOTEL-STYLE SEARCH HERO ── */}
+      <section className="border border-[#CBD2DC] bg-white p-5 sm:p-7">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[#14191F] leading-tight">
+            Tìm phòng nội trú Ký túc xá HANU
+          </h1>
+          <p className="mt-2 text-sm sm:text-base text-[#5C6672] leading-relaxed">
+            Xem danh sách phòng hoặc mở mặt cắt tòa nhà để chọn tầng, phòng và giường trống phù hợp.
+          </p>
+        </div>
 
-              {data?.fetched_at && (
-                <span className="inline-flex items-center gap-2 text-xs text-slate-500">
-                  <span>
-                    Đồng bộ{" "}
-                    <strong className="font-mono text-slate-800 tabular-nums">
-                      {formatTimeHHMMSS(data.fetched_at)}
-                    </strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleManualRefresh}
-                    disabled={refreshCooldown > 0}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition"
-                  >
-                    <RefreshCw className={cn("h-3 w-3", refreshCooldown > 0 && "animate-spin")} />
-                    {refreshCooldown > 0 ? `${refreshCooldown}s` : "Làm mới"}
-                  </button>
-                </span>
-              )}
-            </div>
-
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-                Chọn Không Gian Nội Trú ·{" "}
-                <span className="text-[#c8102e]">Ký Túc Xá HANU</span>
-              </h1>
-              <p className="mt-0.5 text-sm text-slate-500">
-                Xem mặt cắt tầng & sơ đồ giường trực tiếp, chọn phòng phù hợp và đăng ký trong 30 giây.
-              </p>
-            </div>
-          </div>
-
-          {/* Compact Availability Meter */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setOnlyAvailable(v => !v)}
-              className={cn(
-                "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition",
-                onlyAvailable
-                  ? "border-[#c8102e] bg-[#c8102e] text-white shadow-xs"
-                  : "border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-300"
-              )}
+        {/* 4-column Hotel Search Bar */}
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Đợt đăng ký */}
+          <div>
+            <label
+              htmlFor="search-wave"
+              className="mb-1.5 block text-xs font-medium text-[#5C6672]"
             >
-              <div>
-                <p className={cn("text-[11px] font-bold uppercase tracking-wider", onlyAvailable ? "text-red-100" : "text-slate-500")}>
-                  Giường trống toàn KTX
-                </p>
-                <p className="font-mono text-xl font-extrabold tabular-nums leading-tight">
-                  {stats.freeBeds}
-                  <span className={cn("text-xs font-semibold ml-1", onlyAvailable ? "text-red-100" : "text-slate-500")}>
-                    / {stats.totalBeds} ({stats.availableRooms} phòng)
-                  </span>
-                </p>
-              </div>
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-bold",
-                  onlyAvailable ? "bg-white/20 text-white" : "bg-white border border-slate-200 text-slate-600"
-                )}
-              >
-                {onlyAvailable ? "Đang lọc ✓" : "Lọc trống"}
-              </span>
-            </button>
-
-            <div className="hidden sm:flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs tabular-nums">
-              <div>
-                <p className="font-semibold text-slate-400">Tổng phòng</p>
-                <p className="font-mono text-base font-extrabold text-slate-900">{stats.total}</p>
-              </div>
-              <div className="h-6 w-px bg-slate-200" />
-              <div>
-                <p className="font-semibold text-slate-400">Đã đầy</p>
-                <p className="font-mono text-base font-extrabold text-slate-700">{stats.fullRooms}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Countdown / Closed Banner */}
-        {!portalStatus.isOpen && (
-          <div className="mt-3 flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
-              <Clock className="h-4 w-4 shrink-0 text-amber-600" />
-              <span>{portalStatus.reason}</span>
-            </div>
-            {portalStatus.countdownParts && (
-              <div className="flex items-center gap-1.5 font-mono text-xs font-extrabold tabular-nums">
-                {portalStatus.countdownParts.days > 0 && (
-                  <span className="rounded-lg bg-white border border-amber-200 px-2 py-1 text-amber-900">
-                    {portalStatus.countdownParts.days}d
-                  </span>
-                )}
-                <span className="rounded-lg bg-[#c8102e] px-2 py-1 text-white">
-                  {portalStatus.countdownParts.hrs}:{portalStatus.countdownParts.mins}:{portalStatus.countdownParts.secs}
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Slim Announcement */}
-        {data?.system_config.announcement && (
-          <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs sm:text-sm text-slate-700">
-            <Megaphone className="h-4 w-4 shrink-0 text-[#c8102e]" />
-            <p className="line-clamp-2 font-medium">{data.system_config.announcement}</p>
-          </div>
-        )}
-      </section>
-
-      {toastMsg && (
-        <div className="animate-shake flex items-center gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-bold text-[#c8102e]">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          {toastMsg}
-        </div>
-      )}
-
-      {/* ── SLIM X-RAY LENS BAR ── */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
-            <button
-              type="button"
-              onClick={() => setSelectedBuilding("ALL")}
-              className={cn(
-                "shrink-0 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold transition tabular-nums",
-                selectedBuilding === "ALL"
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              )}
+              Đợt đăng ký
+            </label>
+            <select
+              id="search-wave"
+              value={waveLabel}
+              onChange={() => {}}
+              className="h-11 w-full rounded-md border border-[#CBD2DC] bg-[#FAFAFA] px-3 text-sm font-medium text-[#14191F] focus:border-[#B8142C] focus:bg-white focus:outline-none"
             >
-              Tất cả tòa ({data?.rooms.length ?? 0})
-            </button>
-            {(data?.buildings ?? []).map(b => (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => setSelectedBuilding(b.id)}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold transition",
-                  selectedBuilding === b.id
-                    ? "bg-[#c8102e] text-white shadow-xs"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                )}
-              >
-                <Building2 className="h-3.5 w-3.5" />
-                {formatBuildingName(b.name)}
-                <span className={cn("font-mono text-[11px]", selectedBuilding === b.id ? "text-red-100" : "text-slate-400")}>
-                  {b.code}
-                </span>
-              </button>
-            ))}
+              <option value={waveLabel}>{waveLabel}</option>
+            </select>
           </div>
 
-          <span className="text-xs font-bold text-slate-500 tabular-nums shrink-0">
-            {hasXRayFilters ? (
-              <>
-                X-Ray khớp <strong className="text-[#c8102e]">{matchedRoomIds.size}</strong> / {visibleRooms.length} phòng
-              </>
-            ) : (
-              <>
-                <strong className="text-slate-900">{visibleRooms.length}</strong> phòng
-              </>
-            )}
-          </span>
+          {/* Tòa nhà */}
+          <div>
+            <label
+              htmlFor="search-building"
+              className="mb-1.5 block text-xs font-medium text-[#5C6672]"
+            >
+              Tòa nhà
+            </label>
+            <select
+              id="search-building"
+              value={selectedBuilding}
+              onChange={e => setSelectedBuilding(e.target.value)}
+              className="h-11 w-full rounded-md border border-[#CBD2DC] bg-white px-3 text-sm font-medium text-[#14191F] focus:border-[#B8142C] focus:outline-none"
+            >
+              <option value="ALL">Tất cả tòa nhà</option>
+              {(data?.buildings ?? []).map(b => (
+                <option key={b.id} value={b.id}>
+                  {formatBuildingName(b.name)} ({b.code})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Giới tính / Loại phòng */}
+          <div>
+            <label
+              htmlFor="search-gender"
+              className="mb-1.5 block text-xs font-medium text-[#5C6672]"
+            >
+              Giới tính / Loại phòng
+            </label>
+            <select
+              id="search-gender"
+              value={genderFilter}
+              onChange={e => setGenderFilter(e.target.value)}
+              className="h-11 w-full rounded-md border border-[#CBD2DC] bg-white px-3 text-sm font-medium text-[#14191F] focus:border-[#B8142C] focus:outline-none"
+            >
+              <option value="ALL">Tất cả loại phòng</option>
+              <option value="MALE">Phòng Nam</option>
+              <option value="FEMALE">Phòng Nữ</option>
+              <option value="EMPTY">Phòng chưa phân giới tính</option>
+            </select>
+          </div>
+
+          {/* Tiện ích */}
+          <div>
+            <label
+              htmlFor="search-amenity"
+              className="mb-1.5 block text-xs font-medium text-[#5C6672]"
+            >
+              Tiện ích
+            </label>
+            <select
+              id="search-amenity"
+              value={selectedAmenity}
+              onChange={e => setSelectedAmenity(e.target.value)}
+              className="h-11 w-full rounded-md border border-[#CBD2DC] bg-white px-3 text-sm font-medium text-[#14191F] focus:border-[#B8142C] focus:outline-none"
+            >
+              <option value="ALL">Mọi tiện ích</option>
+              {(data?.amenities ?? []).map(a => (
+                <option key={a.id} value={a.id}>
+                  Có {a.name.toLowerCase()}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[180px] flex-1 sm:max-w-[240px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              value={searchRoom}
-              onChange={e => setSearchRoom(e.target.value)}
-              placeholder="Tìm mã phòng (VD: 201D10)..."
-              className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-8 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:bg-white focus:outline-none"
-            />
-            {searchRoom && (
-              <button
-                type="button"
-                onClick={() => setSearchRoom("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-900"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+        {/* Secondary inline search & availability checkbox */}
+        <div className="mt-4 flex flex-col gap-3 border-t border-[#E2E6EC] pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#85909E]" />
+              <input
+                type="text"
+                value={searchRoom}
+                onChange={e => setSearchRoom(e.target.value)}
+                placeholder="Tìm nhanh mã phòng (VD: 201D10)"
+                className="h-9 w-full rounded-md border border-[#E2E6EC] bg-[#FAFAFA] pl-9 pr-3 text-sm text-[#14191F] focus:border-[#B8142C] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#14191F]">
+              <input
+                type="checkbox"
+                checked={onlyAvailable}
+                onChange={e => setOnlyAvailable(e.target.checked)}
+                className="h-4 w-4 rounded border-[#CBD2DC] accent-[#B8142C]"
+              />
+              <span>Chỉ hiện phòng còn giường trống</span>
+            </label>
           </div>
 
-          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
-            {[
-              { id: "ALL", label: "Tất cả" },
-              { id: "MALE", label: "Nam" },
-              { id: "FEMALE", label: "Nữ" },
-              { id: "EMPTY", label: "Chưa gán" },
-            ].map(g => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => setGenderFilter(g.id)}
-                className={cn(
-                  "rounded-lg px-2.5 py-1.5 text-xs font-bold transition",
-                  genderFilter === g.id
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                )}
-              >
-                {g.label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setOnlyAvailable(v => !v)}
-            className={cn(
-              "inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 text-xs font-bold transition",
-              onlyAvailable
-                ? "border-[#c8102e] bg-[#c8102e] text-white"
-                : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-            )}
-          >
-            <span>Chỉ còn chỗ</span>
-          </button>
-
-          {data?.amenities.map(a => {
-            const on = selectedAmenities.includes(a.id);
-            return (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => toggleAmenity(a.id)}
-                className={cn(
-                  "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition",
-                  on
-                    ? "border-[#c8102e] bg-[#c8102e] text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                )}
-              >
-                <AmenityIcon icon={a.icon} name={a.name} className="h-3.5 w-3.5 shrink-0" />
-                {a.name}
-              </button>
-            );
-          })}
-
-          {hasAnyFilter && (
+          {(hasFilters || selectedBuilding !== "ALL") && (
             <button
               type="button"
-              onClick={() => {
-                setSelectedBuilding("ALL");
-                setGenderFilter("ALL");
-                setSelectedAmenities([]);
-                setOnlyAvailable(false);
-                setSearchRoom("");
-              }}
-              title="Đặt lại bộ lọc"
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#B8142C] hover:underline self-start sm:self-auto"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Xóa lọc
+              <span>Xóa bộ lọc</span>
             </button>
           )}
         </div>
+
+        {/* Portal closed / countdown notice (only when closed) */}
+        {!portalStatus.isOpen && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-amber-300 bg-[#FFF7ED] px-4 py-3 text-sm text-[#9A3412]">
+            <div className="flex items-center gap-2 font-medium">
+              <Clock className="h-4 w-4 shrink-0" />
+              <span>{portalStatus.reason}</span>
+            </div>
+            {portalStatus.countdownParts && (
+              <span className="font-semibold tabular-nums">
+                {portalStatus.countdownParts.days > 0 ? `${portalStatus.countdownParts.days} ngày ` : ""}
+                {portalStatus.countdownParts.hrs}:{portalStatus.countdownParts.mins}:{portalStatus.countdownParts.secs}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Real admin announcement (only if non-test text) */}
+        {data?.system_config.announcement && !isInternalTestText(data.system_config.announcement) && (
+          <p className="mt-4 border-l-2 border-[#B8142C] bg-[#FDF2F4] px-4 py-2.5 text-sm text-[#14191F]">
+            {data.system_config.announcement}
+          </p>
+        )}
       </section>
 
-      {/* ── SPLIT SPATIAL CANVAS (68% CUTAWAY / 32% LIVE INSPECTOR) ── */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-        <div className="lg:col-span-8">
-          <BuildingCutaway
-            buildings={visibleBuildings}
-            rooms={visibleRooms}
-            matchedRoomIds={matchedRoomIds}
-            hasActiveFilters={hasXRayFilters}
-            selectedRoomId={inspectedRoom?.id ?? null}
-            onSelectRoom={room => {
-              setInspectedRoomId(room.id);
-              setMobileSheetOpen(true);
-            }}
-          />
+      {errorMsg && (
+        <div className="flex items-start gap-2.5 border border-amber-300 bg-[#FFF7ED] px-4 py-3 text-sm text-[#9A3412]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{errorMsg}</span>
         </div>
+      )}
 
-        <div className="lg:col-span-4">
-          <RoomInspectorPanel
-            room={inspectedRoom}
-            building={inspectedRoom ? buildingsMap.get(inspectedRoom.building_id) : undefined}
-            amenitiesMap={amenitiesMap}
-            portalOpen={portalStatus.isOpen}
-            onRegister={room => setActiveRoom(room)}
-            mobileOpen={mobileSheetOpen}
-            onCloseMobile={() => setMobileSheetOpen(false)}
-          />
+      {/* ── RESULT BAR & VIEW SWITCHER (Danh sách vs Mặt cắt tòa nhà) ── */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-[#5C6672] tabular-nums">
+          Tìm thấy <strong className="font-semibold text-[#14191F]">{matchedRooms.length} phòng</strong>{" "}
+          với <strong className="font-semibold text-[#166534]">{freeBedsCount} giường trống</strong>
+        </p>
+
+        <div
+          role="tablist"
+          aria-label="Chế độ xem phòng"
+          className="inline-flex self-start rounded-md border border-[#CBD2DC] bg-white p-1 sm:self-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "LIST"}
+            onClick={() => setViewMode("LIST")}
+            className={cn(
+              "inline-flex items-center gap-2 rounded px-3.5 py-1.5 text-sm font-medium transition-colors",
+              viewMode === "LIST"
+                ? "bg-[#14191F] text-white"
+                : "text-[#5C6672] hover:text-[#14191F]"
+            )}
+          >
+            <List className="h-4 w-4" />
+            <span>Danh sách</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "CUTAWAY"}
+            onClick={() => setViewMode("CUTAWAY")}
+            className={cn(
+              "inline-flex items-center gap-2 rounded px-3.5 py-1.5 text-sm font-medium transition-colors",
+              viewMode === "CUTAWAY"
+                ? "bg-[#B8142C] text-white"
+                : "text-[#5C6672] hover:text-[#14191F]"
+            )}
+          >
+            <Layers className="h-4 w-4" />
+            <span>Mặt cắt tòa nhà</span>
+          </button>
         </div>
       </div>
 
-      {activeRoom && data && (
-        <RegistrationModal
-          room={activeRoom}
-          building={buildingsMap.get(activeRoom.building_id)}
-          dynamicFields={data.system_config.dynamic_fields}
-          onClose={() => setActiveRoom(null)}
-          onRoomStale={handleRoomStale}
-          onSuccessRefresh={fetchRooms}
+      {/* ── ROOMS CONTENT: LIST VIEW OR SIGNATURE BUILDING CUTAWAY ── */}
+      {viewMode === "CUTAWAY" ? (
+        <BuildingCutaway
+          buildings={visibleBuildings}
+          rooms={visibleRooms}
+          matchedRoomIds={matchedRoomIds}
+          hasActiveFilters={hasFilters}
+          selectedRoomId={detailRoomId}
+          onSelectRoom={room => setDetailRoomId(room.id)}
         />
+      ) : matchedRooms.length === 0 ? (
+        <div className="border border-dashed border-[#CBD2DC] bg-white px-6 py-14 text-center">
+          <p className="font-display text-lg font-bold text-[#14191F]">
+            Không có phòng phù hợp với điều kiện lọc
+          </p>
+          <p className="mt-1.5 text-sm text-[#5C6672]">
+            Thử chọn tòa nhà khác hoặc bỏ chọn tiện ích để xem thêm phòng trống.
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="mt-4 inline-flex items-center gap-2 rounded-md border border-[#14191F] px-4 py-2 text-sm font-medium text-[#14191F] hover:bg-[#14191F] hover:text-white transition-colors"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span>Đặt lại bộ lọc</span>
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4 animate-view-reveal">
+          {matchedRooms.map(room => {
+            const building = buildingsMap.get(room.building_id);
+            const status = getRoomVisualStatus(room, building?.is_locked ?? false);
+            const freeBeds = Math.max(0, room.capacity - room.current_count);
+            const effGender = room.fixed_gender ?? room.gender_type;
+            const isLocked = status === "LOCKED";
+            const isFull = status === "FULL" || status === "OVER";
+
+            return (
+              <article
+                key={room.id}
+                className="grid grid-cols-1 overflow-hidden border border-[#CBD2DC] bg-white transition-colors hover:border-[#14191F] md:grid-cols-12"
+              >
+                {/* Left: 4:3 Room Photo Placeholder */}
+                <div className="md:col-span-4">
+                  <RoomPhotoPlaceholder
+                    roomCode={room.room_code}
+                    capacity={room.capacity}
+                    aspect="4/3"
+                    className="h-full w-full border-0 border-b border-[#E2E6EC] md:border-b-0 md:border-r"
+                  />
+                </div>
+
+                {/* Middle: Room Info & Amenities */}
+                <div className="flex flex-col justify-between p-5 md:col-span-5">
+                  <div>
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <h2 className="font-display text-xl font-bold tracking-tight text-[#14191F] tabular-nums">
+                        Phòng {room.room_code}
+                      </h2>
+                      <span className="text-sm text-[#5C6672]">
+                        {building ? `${formatBuildingName(building.name)}, ` : ""}Tầng {room.floor}
+                      </span>
+                    </div>
+
+                    <p className="mt-1.5 text-sm text-[#5C6672]">
+                      {effGender === "MALE"
+                        ? "Phòng Nam"
+                        : effGender === "FEMALE"
+                        ? "Phòng Nữ"
+                        : "Chưa phân giới tính"}{" "}
+                      · Tiêu chuẩn {room.capacity} giường
+                    </p>
+
+                    {room.note && !isInternalTestText(room.note) && (
+                      <p className="mt-2 line-clamp-2 text-sm text-[#5C6672]">
+                        {room.note}
+                      </p>
+                    )}
+
+                    {/* Clean inline amenities */}
+                    {room.amenity_ids.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-[#14191F]">
+                        {room.amenity_ids.map(id => {
+                          const am = amenitiesMap.get(id);
+                          if (!am) return null;
+                          return (
+                            <span key={id} className="inline-flex items-center gap-1.5">
+                              <AmenityIcon name={am.icon} className="h-3.5 w-3.5 text-[#5C6672]" />
+                              <span>{am.name}</span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Bed status indicator */}
+                  <div className="mt-4 pt-3 border-t border-[#E2E6EC] flex items-center justify-between text-sm">
+                    <span
+                      className={cn(
+                        "font-semibold tabular-nums",
+                        status === "AVAILABLE"
+                          ? "text-[#166534]"
+                          : isFull
+                          ? "text-[#B8142C]"
+                          : "text-[#5C6672]"
+                      )}
+                    >
+                      {isLocked ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Lock className="h-3.5 w-3.5" /> Đang khóa
+                        </span>
+                      ) : isFull ? (
+                        "Đã đủ sinh viên"
+                      ) : (
+                        `Còn ${freeBeds} / ${room.capacity} giường trống`
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right: Price & Booking Action */}
+                <div className="flex flex-row items-center justify-between gap-4 border-t border-[#E2E6EC] bg-[#FAFAFA] p-5 md:col-span-3 md:flex-col md:items-end md:justify-between md:border-l md:border-t-0">
+                  <div className="md:text-right">
+                    <p className="font-display text-2xl font-bold text-[#14191F] tabular-nums">
+                      {formatPriceVnd(room.price)} đ
+                    </p>
+                    <p className="text-xs text-[#5C6672]">mỗi tháng</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setDetailRoomId(room.id)}
+                    className={cn(
+                      "min-h-[42px] rounded-md px-4 text-sm font-semibold transition-colors whitespace-nowrap md:w-full",
+                      status === "AVAILABLE" && portalStatus.isOpen
+                        ? "bg-[#B8142C] text-white hover:bg-[#961024]"
+                        : "border border-[#CBD2DC] bg-white text-[#14191F] hover:border-[#14191F]"
+                    )}
+                  >
+                    {status === "AVAILABLE" && portalStatus.isOpen
+                      ? "Chọn phòng này"
+                      : "Xem chi tiết"}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       )}
     </div>
   );

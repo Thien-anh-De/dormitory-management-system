@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Building2, Lock } from "lucide-react";
 import type { Building, PublicRoom } from "@/lib/types";
-import { formatBuildingName, getRoomVisualStatus } from "@/lib/formatters";
+import { formatBuildingName, formatPriceVnd, getRoomVisualStatus } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
 interface BuildingCutawayProps {
@@ -13,9 +13,12 @@ interface BuildingCutawayProps {
   hasActiveFilters: boolean;
   selectedRoomId: string | null;
   onSelectRoom: (room: PublicRoom) => void;
-  onHoverRoom?: (room: PublicRoom | null) => void;
 }
 
+/**
+ * Signature Differentiator: Mặt cắt tòa nhà (Architectural Building Cutaway)
+ * Interactive architectural elevation: Roof beam -> Clickable floors -> Corridors -> Rooms with live mini bed slots.
+ */
 export function BuildingCutaway({
   buildings,
   rooms,
@@ -23,8 +26,9 @@ export function BuildingCutaway({
   hasActiveFilters,
   selectedRoomId,
   onSelectRoom,
-  onHoverRoom,
 }: BuildingCutawayProps) {
+  const [focusedFloorKey, setFocusedFloorKey] = useState<string | null>(null);
+
   const elevations = useMemo(() => {
     const byB = new Map<string, Map<number, PublicRoom[]>>();
     for (const r of rooms) {
@@ -41,220 +45,257 @@ export function BuildingCutaway({
     return buildings
       .filter(b => byB.has(b.id))
       .map(b => {
-        // Architectural elevation: highest floor on top, lowest at bottom
         const floors = Array.from(byB.get(b.id)!.entries())
           .sort(([f1], [f2]) => f2 - f1)
-          .map(([floor, list]) => ({ floor, rooms: list }));
+          .map(([floor, list]) => ({
+            floor,
+            rooms: [...list].sort((a, z) => a.room_code.localeCompare(z.room_code)),
+          }));
 
         const allRooms = floors.flatMap(f => f.rooms);
-        const availableCount = allRooms.filter(
+        const freeBeds = allRooms.reduce((sum, r) => {
+          if (r.is_locked || b.is_locked || r.capacity <= 0) return sum;
+          return sum + Math.max(0, r.capacity - r.current_count);
+        }, 0);
+        const availableRooms = allRooms.filter(
           r => getRoomVisualStatus(r, b.is_locked) === "AVAILABLE"
         ).length;
-        const matchedCount = allRooms.filter(r => matchedRoomIds.has(r.id)).length;
 
         return {
           building: b,
           floors,
           totalRooms: allRooms.length,
-          availableCount,
-          matchedCount,
+          availableRooms,
+          freeBeds,
         };
       });
-  }, [buildings, rooms, matchedRoomIds]);
+  }, [buildings, rooms]);
 
   if (elevations.length === 0) {
     return (
-      <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
-        <Building2 className="mx-auto mb-3 h-9 w-9 text-slate-300" />
-        <p className="text-base font-extrabold text-slate-900">
-          Chưa có dữ liệu tòa nhà hoặc phòng.
+      <div className="border border-dashed border-[#CBD2DC] bg-white px-6 py-14 text-center">
+        <Building2 className="mx-auto mb-3 h-8 w-8 text-[#85909E]" />
+        <p className="font-display text-lg font-semibold text-[#14191F]">
+          Không có tòa nhà nào khớp bộ lọc hiện tại
         </p>
-        <p className="mt-1 text-sm text-slate-500">
-          Vui lòng thử làm mới hoặc kiểm tra lại bộ lọc tòa nhà.
+        <p className="mt-1 text-sm text-[#5C6672]">
+          Xóa bớt điều kiện lọc tòa nhà hoặc tiện ích để xem toàn bộ mặt cắt ký túc xá.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      {elevations.map(({ building, floors, totalRooms, availableCount, matchedCount }) => (
+    <div className="space-y-8 animate-view-reveal">
+      {/* Legend strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E6EC] pb-3 text-xs text-[#5C6672]">
+        <p>
+          Bấm vào một tầng để tập trung xem tầng đó, hoặc bấm trực tiếp vào phòng để chọn giường.
+        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[2px] border border-[#166534] bg-[#ECFDF5]" />
+            Giường trống
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[2px] bg-[#14191F]" />
+            Đã có người
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[2px] border border-[#CBD2DC] bg-[#F4F5F7] hatch-locked" />
+            Phòng khóa
+          </span>
+        </div>
+      </div>
+
+      {elevations.map(({ building, floors, totalRooms, availableRooms, freeBeds }) => (
         <section
           key={building.id}
-          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+          aria-label={`Mặt cắt ${formatBuildingName(building.name)}`}
+          className="border border-[#CBD2DC] border-t-4 border-t-[#14191F] bg-white"
         >
-          {/* Building Elevation Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 min-w-[44px] items-center justify-center rounded-xl bg-slate-900 px-2.5 font-mono text-sm font-extrabold text-white">
-                {building.code}
+          {/* Architectural Roof Beam / Elevation Header */}
+          <div className="flex flex-col gap-3 border-b border-[#E2E6EC] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <h2 className="font-display text-xl font-bold tracking-tight text-[#14191F]">
+                {formatBuildingName(building.name)}
+              </h2>
+              <span className="text-sm text-[#5C6672] tabular-nums">
+                {floors.length} tầng, {totalRooms} phòng
               </span>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900">
-                    {formatBuildingName(building.name)}
-                  </h2>
-                  {building.is_locked && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-[11px] font-bold text-[#c8102e]">
-                      <Lock className="h-3 w-3" /> Đang khóa
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs font-semibold text-slate-500 tabular-nums">
-                  {floors.length} tầng · {totalRooms} phòng ·{" "}
-                  <span className="text-emerald-700 font-bold">{availableCount} còn chỗ</span>
-                </p>
-              </div>
+              {building.is_locked ? (
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B8142C]">
+                  <Lock className="h-3.5 w-3.5" />
+                  Tòa đang khóa
+                </span>
+              ) : (
+                <span className="text-sm font-semibold text-[#166534] tabular-nums">
+                  Còn {freeBeds} giường trống ({availableRooms} phòng)
+                </span>
+              )}
             </div>
 
-            {hasActiveFilters && (
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700 tabular-nums">
-                Khớp <strong className="text-[#c8102e]">{matchedCount}</strong> / {totalRooms} phòng
-              </span>
-            )}
+            {/* Interactive Floor Quick-Focus Strip */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setFocusedFloorKey(null)}
+                className={cn(
+                  "rounded px-2.5 py-1 text-xs font-medium transition-colors",
+                  focusedFloorKey === null
+                    ? "bg-[#14191F] text-white"
+                    : "border border-[#E2E6EC] text-[#5C6672] hover:border-[#14191F] hover:text-[#14191F]"
+                )}
+              >
+                Tất cả tầng
+              </button>
+              {floors.map(({ floor }) => {
+                const key = `${building.id}-${floor}`;
+                const isFocused = focusedFloorKey === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setFocusedFloorKey(isFocused ? null : key)}
+                    className={cn(
+                      "rounded px-2.5 py-1 text-xs font-medium tabular-nums transition-colors",
+                      isFocused
+                        ? "bg-[#B8142C] text-white"
+                        : "border border-[#E2E6EC] text-[#5C6672] hover:border-[#14191F] hover:text-[#14191F]"
+                    )}
+                  >
+                    Tầng {floor}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Architectural Cutaway Floors */}
-          <div className="blueprint-grid divide-y divide-slate-200/80">
+          <div className="cutaway-paper divide-y divide-[#CBD2DC]">
             {floors.map(({ floor, rooms: floorRooms }) => {
-              const floorAvail = floorRooms.filter(
-                r => getRoomVisualStatus(r, building.is_locked) === "AVAILABLE"
-              ).length;
+              const key = `${building.id}-${floor}`;
+              const isHiddenByFocus =
+                focusedFloorKey !== null &&
+                focusedFloorKey.startsWith(`${building.id}-`) &&
+                focusedFloorKey !== key;
+
+              if (isHiddenByFocus) return null;
+
+              const floorFreeBeds = floorRooms.reduce((sum, r) => {
+                if (r.is_locked || building.is_locked || r.capacity <= 0) return sum;
+                return sum + Math.max(0, r.capacity - r.current_count);
+              }, 0);
 
               return (
-                <div
-                  key={floor}
-                  className="flex flex-col sm:flex-row sm:items-stretch"
-                >
-                  {/* Floor Axis Marker */}
-                  <div className="flex items-center justify-between sm:flex-col sm:justify-center sm:w-20 shrink-0 border-b sm:border-b-0 sm:border-r border-slate-200/80 bg-white/80 px-3.5 py-2 sm:py-3 text-center">
-                    <div>
-                      <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-slate-400 block">
-                        F{String(floor).padStart(2, "0")}
-                      </span>
-                      <span className="text-sm font-extrabold text-slate-900 tabular-nums">
-                        Tầng {floor}
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-bold text-emerald-700 tabular-nums sm:mt-1">
-                      {floorAvail}/{floorRooms.length} trống
+                <div key={floor} className="flex flex-col sm:flex-row sm:items-stretch">
+                  {/* Left Elevation Axis */}
+                  <button
+                    type="button"
+                    onClick={() => setFocusedFloorKey(focusedFloorKey === key ? null : key)}
+                    className={cn(
+                      "flex items-center justify-between border-b border-[#E2E6EC] bg-[#FAFAFA] px-4 py-2.5 text-left transition-colors hover:bg-[#F4F5F7] sm:w-28 sm:shrink-0 sm:flex-col sm:items-start sm:justify-center sm:border-b-0 sm:border-r",
+                      focusedFloorKey === key && "bg-[#FDF2F4]"
+                    )}
+                  >
+                    <span className="font-display text-base font-bold text-[#14191F] tabular-nums">
+                      Tầng {floor}
                     </span>
-                  </div>
+                    <span className="text-xs font-medium text-[#166534] tabular-nums sm:mt-1">
+                      {floorFreeBeds > 0 ? `${floorFreeBeds} giường trống` : "Hết chỗ"}
+                    </span>
+                  </button>
 
-                  {/* Floor Rooms Grid */}
-                  <div className="flex-1 p-3 sm:p-3.5">
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+                  {/* Corridor + Rooms Row */}
+                  <div className="flex-1 p-3.5 sm:p-4">
+                    <div className="grid grid-cols-1 gap-3 min-[460px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                       {floorRooms.map(room => {
                         const status = getRoomVisualStatus(room, building.is_locked);
                         const isSelected = selectedRoomId === room.id;
                         const isDimmed = hasActiveFilters && !matchedRoomIds.has(room.id);
                         const effGender = room.fixed_gender ?? room.gender_type;
                         const freeBeds = Math.max(0, room.capacity - room.current_count);
-                        const showMiniBeds = room.capacity > 0 && room.capacity <= 12;
-
-                        const dotCls =
-                          status === "LOCKED"
-                            ? "bg-slate-400"
-                            : status === "OVER"
-                            ? "bg-amber-500"
-                            : status === "FULL"
-                            ? "bg-[#c8102e]"
-                            : "bg-emerald-500";
+                        const isLocked = status === "LOCKED";
+                        const isFull = status === "FULL" || status === "OVER";
 
                         return (
                           <button
                             key={room.id}
                             type="button"
                             onClick={() => onSelectRoom(room)}
-                            onMouseEnter={() => onHoverRoom?.(room)}
-                            onMouseLeave={() => onHoverRoom?.(null)}
                             className={cn(
-                              "group relative flex flex-col justify-between rounded-xl border bg-white p-3 text-left transition-all duration-150",
+                              "group relative flex flex-col justify-between rounded-md border bg-white p-3.5 text-left transition-colors",
+                              isLocked && "hatch-locked bg-[#FAFAFA]",
                               isDimmed
-                                ? "opacity-25 border-dashed border-slate-300 bg-slate-50/70 hover:opacity-65"
-                                : "border-slate-200 hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-sm",
-                              isSelected &&
-                                "opacity-100 border-[#c8102e] ring-2 ring-[#c8102e]/20 bg-red-50/15 shadow-sm"
+                                ? "opacity-30 border-dashed border-[#CBD2DC] hover:opacity-75"
+                                : "border-[#CBD2DC] hover:border-[#14191F]",
+                              isSelected && "opacity-100 border-2 border-[#B8142C] bg-[#FDF2F4]/40"
                             )}
                           >
-                            {/* Top: Code + Gender */}
-                            <div className="flex items-center justify-between gap-1.5">
-                              <span className="inline-flex items-center gap-1.5 font-mono text-[15px] font-extrabold text-slate-900">
-                                <span className={cn("h-2 w-2 rounded-full shrink-0", dotCls)} />
+                            {/* Top line: Room code + Gender */}
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="font-display text-lg font-bold tracking-tight text-[#14191F] tabular-nums">
                                 {room.room_code}
                               </span>
-                              <span
-                                className={cn(
-                                  "rounded-md px-1.5 py-0.5 text-[11px] font-bold",
-                                  effGender === "MALE"
-                                    ? "bg-sky-50 text-sky-700"
-                                    : effGender === "FEMALE"
-                                    ? "bg-rose-50 text-rose-700"
-                                    : "bg-slate-100 text-slate-600"
-                                )}
-                              >
-                                {effGender === "MALE" ? "Nam" : effGender === "FEMALE" ? "Nữ" : "Trống"}
+                              <span className="text-xs font-medium text-[#5C6672]">
+                                {effGender === "MALE"
+                                  ? "Nam"
+                                  : effGender === "FEMALE"
+                                  ? "Nữ"
+                                  : "Linh hoạt"}
                               </span>
                             </div>
 
-                            {/* Middle: Visual Bed Slots */}
-                            <div className="my-2.5">
-                              {showMiniBeds ? (
-                                <div className="flex flex-wrap gap-1">
+                            {/* Architectural Mini Bed Plan */}
+                            <div className="my-3">
+                              {room.capacity > 0 && room.capacity <= 12 ? (
+                                <div className="grid grid-cols-4 gap-1.5">
                                   {Array.from({ length: room.capacity }).map((_, idx) => {
                                     const occupied = idx < room.current_count;
                                     return (
                                       <span
                                         key={idx}
                                         className={cn(
-                                          "h-2.5 flex-1 min-w-[10px] rounded-[3px] border transition-colors",
-                                          occupied
-                                            ? status === "FULL"
-                                              ? "border-[#c8102e] bg-[#c8102e]"
-                                              : "border-slate-800 bg-slate-800"
-                                            : status === "LOCKED"
-                                            ? "border-slate-200 bg-slate-100"
-                                            : "border-emerald-500 bg-emerald-50"
+                                          "h-3 rounded-[2px] border",
+                                          isLocked
+                                            ? "border-[#CBD2DC] bg-[#E2E6EC]"
+                                            : occupied
+                                            ? isFull
+                                              ? "border-[#B8142C] bg-[#B8142C]"
+                                              : "border-[#14191F] bg-[#14191F]"
+                                            : "border-[#166534] bg-[#ECFDF5]"
                                         )}
                                       />
                                     );
                                   })}
                                 </div>
                               ) : (
-                                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                                  <div
-                                    className={cn("h-full rounded-full", dotCls)}
-                                    style={{
-                                      width: `${
-                                        room.capacity > 0
-                                          ? Math.min(100, Math.round((room.current_count / room.capacity) * 100))
-                                          : 0
-                                      }%`,
-                                    }}
-                                  />
-                                </div>
+                                <p className="text-xs text-[#5C6672]">
+                                  {room.capacity === 0 ? "Đang bảo trì" : `${room.current_count}/${room.capacity} giường`}
+                                </p>
                               )}
                             </div>
 
-                            {/* Bottom: Beds left + Price */}
-                            <div className="flex items-center justify-between gap-1 text-xs font-bold tabular-nums">
+                            {/* Bottom line: Free beds + Price */}
+                            <div className="flex items-baseline justify-between gap-2 border-t border-[#E2E6EC] pt-2.5 text-xs tabular-nums">
                               <span
                                 className={cn(
+                                  "font-semibold",
                                   status === "AVAILABLE"
-                                    ? "text-emerald-700"
-                                    : status === "FULL"
-                                    ? "text-[#c8102e]"
-                                    : "text-slate-500"
+                                    ? "text-[#166534]"
+                                    : isFull
+                                    ? "text-[#B8142C]"
+                                    : "text-[#5C6672]"
                                 )}
                               >
-                                {status === "LOCKED"
+                                {isLocked
                                   ? "Đang khóa"
-                                  : status === "FULL"
+                                  : isFull
                                   ? "Đã đầy"
-                                  : `Còn ${freeBeds}/${room.capacity}`}
+                                  : `Còn ${freeBeds}/${room.capacity} giường`}
                               </span>
-                              <span className="text-slate-500">
-                                {Math.round(room.price / 1000)}k
+                              <span className="font-semibold text-[#14191F]">
+                                {formatPriceVnd(room.price)} đ
                               </span>
                             </div>
                           </button>

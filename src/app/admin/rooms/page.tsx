@@ -385,36 +385,33 @@ export default function AdminRoomsPage() {
   }
 
   return (
-    <div className="space-y-6 pb-28">
+    <div className="space-y-4 pb-20">
       {/* Header + Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-            Quản lý Phòng (<span className="tabular-nums">{rooms.length}</span>) & Danh mục
-          </h1>
-          <p className="mt-1 text-[15px] text-slate-500">
-            Tạo phòng hàng loạt, khóa/mở phòng theo tầng/tòa và cấu hình tiện ích.
+          <p className="text-sm text-[#5C6672] tabular-nums">
+            {rooms.length} phòng · Kéo chuột chọn vùng, Shift+Click chọn dải, chuột phải thao tác nhanh, Ctrl+K tìm phòng.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-md border border-[#CBD2DC] bg-white p-0.5">
             <button
               type="button"
               onClick={() => setTab("GRID")}
               className={cn(
-                "rounded-xl px-4 py-2 text-sm sm:text-[15px] font-bold transition",
-                tab === "GRID" ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                "h-8 whitespace-nowrap rounded px-3 text-sm font-medium transition-colors",
+                tab === "GRID" ? "bg-[#14191F] text-white" : "text-[#5C6672] hover:text-[#14191F]"
               )}
             >
-              Bản đồ phòng
+              Mặt cắt phòng
             </button>
             <button
               type="button"
               onClick={() => setTab("MASTER")}
               className={cn(
-                "rounded-xl px-4 py-2 text-sm sm:text-[15px] font-bold transition",
-                tab === "MASTER" ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                "h-8 whitespace-nowrap rounded px-3 text-sm font-medium transition-colors",
+                tab === "MASTER" ? "bg-[#14191F] text-white" : "text-[#5C6672] hover:text-[#14191F]"
               )}
             >
               Tòa nhà & Tiện ích
@@ -428,10 +425,10 @@ export default function AdminRoomsPage() {
               setModalBuildingId(undefined);
               setShowBulkModal(true);
             }}
-            className="flex min-h-[44px] items-center gap-2 rounded-2xl bg-[#c8102e] px-5 py-2.5 text-[15px] font-extrabold text-white shadow-sm hover:bg-[#a50d26] disabled:bg-slate-300 disabled:shadow-none transition"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#B8142C] px-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#961024] disabled:bg-[#E2E6EC] disabled:text-[#5C6672]"
           >
             <Sparkles className="h-4 w-4" />
-            Thêm / Tạo phòng
+            <span>Tạo phòng hàng loạt</span>
           </button>
         </div>
       </div>
@@ -449,23 +446,24 @@ export default function AdminRoomsPage() {
           />
 
           {/* Compact Search & Building Filter Bar */}
-          <div className="bento-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 sm:px-4">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="arch-panel flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64707D]" />
                 <input
                   type="text"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Tìm mã phòng..."
-                  className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                  className="h-9 rounded-md border border-[#CBD2DC] bg-[#FAFAFA] pl-9 pr-3 text-sm text-[#14191F] placeholder:text-[#85909E] focus:border-[#B8142C] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <select
+                aria-label="Lọc theo tòa nhà"
                 value={buildingFilter}
                 onChange={e => setBuildingFilter(e.target.value)}
-                className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-900 focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                className="h-9 rounded-md border border-[#CBD2DC] bg-white px-3 text-sm font-medium text-[#14191F] focus:border-[#B8142C] focus:outline-none"
               >
                 <option value="ALL">Tất cả tòa nhà</option>
                 {buildings.map(b => (
@@ -474,16 +472,12 @@ export default function AdminRoomsPage() {
                   </option>
                 ))}
               </select>
-
-              <span className="hidden xl:inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-500">
-                Kéo chuột chọn vùng · Shift+Click chọn dải · Chuột phải thao tác nhanh
-              </span>
             </div>
 
-            <div className="flex items-center gap-3 text-sm font-semibold text-slate-500">
+            <div className="flex items-center gap-3 text-xs text-[#5C6672] tabular-nums">
               <span>
-                Hiển thị <strong className="font-bold text-slate-900 tabular-nums">{filteredRooms.length}</strong> /{" "}
-                <span className="tabular-nums">{rooms.length}</span> phòng
+                Hiển thị <strong className="font-semibold text-[#14191F]">{filteredRooms.length}</strong> /{" "}
+                {rooms.length} phòng
               </span>
               {(search.trim() !== "" || buildingFilter !== "ALL" || statusFilter !== "ALL") && (
                 <button
@@ -493,7 +487,7 @@ export default function AdminRoomsPage() {
                     setBuildingFilter("ALL");
                     setStatusFilter("ALL");
                   }}
-                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition"
+                  className="rounded border border-[#CBD2DC] bg-white px-2.5 py-1 text-xs font-medium text-[#14191F] hover:border-[#14191F]"
                 >
                   Xóa lọc
                 </button>
@@ -501,18 +495,157 @@ export default function AdminRoomsPage() {
             </div>
           </div>
 
-          {/* 300 Rooms Spatial Canvas */}
-          {loading ? (
-            <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <div key={i} className="skeleton h-28 rounded-2xl" />
-              ))}
+          {/* ── CONTEXTUAL BULK ACTION TOOLBAR (appears inline/sticky when rooms selected) ── */}
+          {selectedIds.size > 0 && (
+            <div className="sticky top-14 z-20 border border-[#B8142C] bg-[#FDF2F4] px-4 py-2.5 space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded bg-[#B8142C] px-2.5 py-1 text-xs font-semibold text-white tabular-nums">
+                  Đã chọn {selectedIds.size} phòng
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => runBulkPatch({ updates: { is_locked: true } })}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#CBD2DC] bg-white px-3 text-xs font-semibold text-[#B8142C] hover:border-[#B8142C]"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Khóa phòng</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runBulkPatch({ updates: { is_locked: false } })}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#166534] px-3 text-xs font-semibold text-white hover:bg-[#14532D]"
+                >
+                  <Unlock className="h-3.5 w-3.5" />
+                  <span>Mở khóa</span>
+                </button>
+
+                <select
+                  aria-label="Đổi giới tính hàng loạt"
+                  onChange={e => {
+                    if (!e.target.value) return;
+                    const val = e.target.value === "AUTO" ? null : e.target.value;
+                    runBulkPatch({ updates: { fixed_gender: val } });
+                    e.target.value = "";
+                  }}
+                  className="h-8 rounded-md border border-[#CBD2DC] bg-white px-2.5 text-xs font-medium text-[#14191F]"
+                >
+                  <option value="">Đổi giới tính...</option>
+                  <option value="AUTO">Tự động</option>
+                  <option value="MALE">Nam cố định</option>
+                  <option value="FEMALE">Nữ cố định</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedBulk(v => !v)}
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors",
+                    showAdvancedBulk
+                      ? "border-[#14191F] bg-[#14191F] text-white"
+                      : "border-[#CBD2DC] bg-white text-[#14191F] hover:border-[#14191F]"
+                  )}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>Giá / Sức chứa / Tiện ích</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedIds(new Set());
+                    setShowAdvancedBulk(false);
+                  }}
+                  className="ml-auto h-8 rounded-md border border-[#CBD2DC] bg-white px-3 text-xs font-medium text-[#5C6672] hover:border-[#14191F] hover:text-[#14191F]"
+                >
+                  Bỏ chọn
+                </button>
+              </div>
+
+              {showAdvancedBulk && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-[#F2BFC7] pt-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      placeholder="Giá mới (đ)"
+                      value={bulkPrice}
+                      onChange={e => setBulkPrice(e.target.value)}
+                      className="h-8 w-32 rounded-md border border-[#CBD2DC] bg-white px-2.5 text-xs text-[#14191F] tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => bulkPrice && runBulkPatch({ updates: { price: Number(bulkPrice) } })}
+                      className="h-8 rounded-md bg-[#14191F] px-3 text-xs font-semibold text-white hover:bg-[#B8142C]"
+                    >
+                      Áp dụng giá
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      placeholder="Số chỗ"
+                      value={bulkCapacity}
+                      onChange={e => setBulkCapacity(e.target.value)}
+                      className="h-8 w-24 rounded-md border border-[#CBD2DC] bg-white px-2.5 text-xs text-[#14191F] tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => bulkCapacity !== "" && runBulkPatch({ updates: { capacity: Number(bulkCapacity) } })}
+                      className="h-8 rounded-md bg-[#14191F] px-3 text-xs font-semibold text-white hover:bg-[#B8142C]"
+                    >
+                      Đổi chỗ
+                    </button>
+                  </div>
+
+                  {amenities.length > 0 && (
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={bulkAmenityId}
+                        onChange={e => setBulkAmenityId(e.target.value)}
+                        className="h-8 rounded-md border border-[#CBD2DC] bg-white px-2.5 text-xs text-[#14191F]"
+                      >
+                        <option value="">Chọn tiện ích...</option>
+                        {amenities.map(a => (
+                          <option key={a.id} value={a.id}>{a.name}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => bulkAmenityId && runBulkPatch({ updates: {}, add_amenity_ids: [bulkAmenityId] })}
+                        className="h-8 rounded-md bg-[#166534] px-2.5 text-xs font-semibold text-white"
+                      >
+                        Gán tiện ích
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => bulkAmenityId && runBulkPatch({ updates: {}, remove_amenity_ids: [bulkAmenityId] })}
+                        className="h-8 rounded-md border border-[#B8142C] bg-white px-2.5 text-xs font-semibold text-[#B8142C]"
+                      >
+                        Gỡ tiện ích
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
+          )}
+
+          {/* ── ARCHITECTURAL BUILDING CUTAWAY CANVAS (Synchronized with Student Portal) ── */}
+          {loading ? (
+            <div className="skeleton h-96 rounded-md" />
           ) : grouped.length === 0 ? (
-            <div className="bento-card rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center text-base font-bold text-slate-500">
-              {rooms.length === 0
-                ? 'Chưa có phòng nào. Hãy bấm "Thêm / Tạo phòng" để khởi tạo!'
-                : "Không có phòng phù hợp điều kiện lọc."}
+            <div className="border border-dashed border-[#CBD2DC] bg-white p-12 text-center">
+              <p className="font-display text-lg font-bold text-[#14191F]">
+                {rooms.length === 0
+                  ? "Chưa có phòng nào trong hệ thống"
+                  : "Không có phòng phù hợp điều kiện lọc"}
+              </p>
+              <p className="mt-1 text-sm text-[#5C6672]">
+                {rooms.length === 0
+                  ? 'Bấm "Tạo phòng hàng loạt" hoặc sang mục "Tòa nhà & Tiện ích" để khởi tạo tòa nhà đầu tiên.'
+                  : "Xóa từ khóa tìm kiếm hoặc chọn Tất cả để xem toàn bộ mặt cắt tòa nhà."}
+              </p>
             </div>
           ) : (
             <div
@@ -533,360 +666,268 @@ export default function AdminRoomsPage() {
             >
               {grouped.map(({ building, floors }) => {
                 const buildingRooms = floors.flatMap(f => f.rooms);
+                const freeBedsInBuilding = buildingRooms.reduce((sum, r) => {
+                  if (building.is_locked || r.is_locked || r.capacity <= 0) return sum;
+                  return sum + Math.max(0, r.capacity - r.current_count);
+                }, 0);
+
                 return (
-                  <div key={building.id} className="bento-card rounded-2xl p-5 sm:p-6 space-y-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="rounded-xl bg-slate-900 px-3 py-1 font-mono text-sm font-extrabold text-white">
-                          {building.code}
-                        </span>
-                        <h2 className="text-xl font-extrabold text-slate-900">
+                  <section
+                    key={building.id}
+                    aria-label={`Mặt cắt ${formatBuildingName(building.name)}`}
+                    className="border border-[#CBD2DC] border-t-4 border-t-[#14191F] bg-white"
+                  >
+                    {/* Architectural Roof Beam */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E6EC] px-5 py-3.5">
+                      <div className="flex flex-wrap items-baseline gap-3">
+                        <h2 className="font-display text-xl font-bold tracking-tight text-[#14191F]">
                           {formatBuildingName(building.name)}
                         </h2>
+                        <span className="text-sm text-[#5C6672] tabular-nums">
+                          Mã {building.code} · {floors.length} tầng, {buildingRooms.length} phòng
+                        </span>
+                        {building.is_locked ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#475569]">
+                            <Lock className="h-3.5 w-3.5" />
+                            Đang khóa
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold text-[#166534] tabular-nums">
+                            Còn {freeBedsInBuilding} giường trống
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => selectRoomGroup(buildingRooms)}
-                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-700 hover:bg-slate-100 transition tabular-nums"
+                          className="h-8 rounded-md border border-[#CBD2DC] bg-white px-3 text-xs font-medium text-[#14191F] hover:border-[#14191F] tabular-nums"
                         >
                           Chọn cả tòa ({buildingRooms.length})
                         </button>
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold",
-                            building.is_locked
-                              ? "border-red-200 bg-red-50 text-[#c8102e]"
-                              : "border-slate-200 bg-slate-50 text-slate-700"
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "h-2 w-2 rounded-full",
-                              building.is_locked ? "bg-[#c8102e]" : "bg-emerald-500"
-                            )}
-                          />
-                          {building.is_locked ? "Đang khóa" : "Đang mở"}
-                        </span>
                         <button
                           type="button"
                           onClick={() => setPendingLockBuilding(building)}
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-bold transition",
+                            "inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors",
                             building.is_locked
-                              ? "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
-                              : "border-slate-200 bg-white text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-[#c8102e]"
+                              ? "border-[#BBF7D0] bg-[#ECFDF5] text-[#166534] hover:bg-[#166534] hover:text-white"
+                              : "border-[#CBD2DC] bg-white text-[#B8142C] hover:border-[#B8142C] hover:bg-[#FDF2F4]"
                           )}
                         >
                           {building.is_locked ? (
                             <>
-                              <Unlock className="h-4 w-4" /> Mở khóa tòa
+                              <Unlock className="h-3.5 w-3.5" />
+                              <span>Mở khóa tòa</span>
                             </>
                           ) : (
                             <>
-                              <Lock className="h-4 w-4" /> Khóa tòa
+                              <Lock className="h-3.5 w-3.5" />
+                              <span>Khóa tòa</span>
                             </>
                           )}
                         </button>
                       </div>
                     </div>
 
-                    {floors.map(({ floor, rooms: fRooms }) => {
-                      const floorKey = `${building.id}-${floor}`;
-                      const collapsed = collapsedFloors.has(floorKey);
-                      return (
-                        <div key={floorKey} className="space-y-3">
-                          <div className="flex items-center gap-3">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCollapsedFloors(prev => {
-                                  const next = new Set(prev);
-                                  if (next.has(floorKey)) next.delete(floorKey);
-                                  else next.add(floorKey);
-                                  return next;
-                                })
-                              }
-                              className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-extrabold text-slate-900 hover:bg-slate-200 transition tabular-nums"
-                            >
-                              {collapsed ? (
-                                <ChevronRight className="h-4 w-4" />
-                              ) : (
-                                <ChevronDown className="h-4 w-4" />
-                              )}
-                              Tầng {floor} ({fRooms.length} phòng)
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => selectRoomGroup(fRooms)}
-                              className="text-sm font-bold text-[#c8102e] hover:underline"
-                            >
-                              Chọn tầng này
-                            </button>
-                          </div>
+                    {/* Architectural Floor Cutaway Rows */}
+                    <div className="cutaway-paper divide-y divide-[#CBD2DC]">
+                      {floors.map(({ floor, rooms: fRooms }) => {
+                        const floorKey = `${building.id}-${floor}`;
+                        const collapsed = collapsedFloors.has(floorKey);
+                        const floorFree = fRooms.reduce((sum, r) => {
+                          if (building.is_locked || r.is_locked || r.capacity <= 0) return sum;
+                          return sum + Math.max(0, r.capacity - r.current_count);
+                        }, 0);
 
-                          {!collapsed && (
-                            <div
-                              className={cn(
-                                "grid gap-2.5",
-                                viewMode === "OVERVIEW"
-                                  ? "grid-cols-3 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10"
-                                  : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
-                              )}
-                            >
-                              {fRooms.map(r => {
-                                const status = getRoomVisualStatus(r, building.is_locked);
-                                const isLocked = status === "LOCKED";
-                                const isOver = status === "OVER";
-                                const isFull = status === "FULL";
-                                const checked = selectedIds.has(r.id);
-                                const pct = r.capacity > 0 ? Math.min(100, Math.round((r.current_count / r.capacity) * 100)) : 0;
+                        return (
+                          <div key={floorKey} className="flex flex-col md:flex-row md:items-stretch">
+                            {/* Left Elevation Axis */}
+                            <div className="flex items-center justify-between gap-2 border-b border-[#E2E6EC] bg-[#FAFAFA] px-4 py-2.5 md:w-36 md:shrink-0 md:flex-col md:items-start md:justify-center md:border-b-0 md:border-r">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCollapsedFloors(prev => {
+                                    const next = new Set(prev);
+                                    if (next.has(floorKey)) next.delete(floorKey);
+                                    else next.add(floorKey);
+                                    return next;
+                                  })
+                                }
+                                className="flex items-center gap-1 font-display text-base font-bold text-[#14191F] hover:text-[#B8142C] tabular-nums"
+                              >
+                                {collapsed ? (
+                                  <ChevronRight className="h-4 w-4" />
+                                ) : (
+                                  <ChevronDown className="h-4 w-4" />
+                                )}
+                                <span>Tầng {floor}</span>
+                              </button>
+                              <div className="flex items-center gap-2 md:flex-col md:items-start md:gap-1">
+                                <span className="text-xs text-[#5C6672] tabular-nums">
+                                  {fRooms.length} phòng · {floorFree} trống
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => selectRoomGroup(fRooms)}
+                                  className="text-xs font-medium text-[#B8142C] hover:underline"
+                                >
+                                  Chọn cả tầng
+                                </button>
+                              </div>
+                            </div>
 
-                                const statusDot = isLocked
-                                  ? "bg-slate-400"
-                                  : isOver
-                                  ? "bg-amber-500"
-                                  : isFull
-                                  ? "bg-[#c8102e]"
-                                  : "bg-emerald-500";
+                            {/* Rooms Grid on Floor Slab */}
+                            {!collapsed && (
+                              <div className="flex-1 p-3">
+                                <div
+                                  className={cn(
+                                    "grid gap-2",
+                                    viewMode === "OVERVIEW"
+                                      ? "grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9"
+                                      : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"
+                                  )}
+                                >
+                                  {fRooms.map(r => {
+                                    const status = getRoomVisualStatus(r, building.is_locked);
+                                    const isLocked = status === "LOCKED";
+                                    const isOver = status === "OVER";
+                                    const isFull = status === "FULL";
+                                    const checked = selectedIds.has(r.id);
 
-                                const barColor = isLocked
-                                  ? "bg-slate-300"
-                                  : isOver
-                                  ? "bg-amber-500"
-                                  : isFull
-                                  ? "bg-[#c8102e]"
-                                  : "bg-emerald-500";
+                                    const dotCls = isLocked
+                                      ? "bg-[#64748B]"
+                                      : isOver
+                                      ? "bg-[#C2410C]"
+                                      : isFull
+                                      ? "bg-[#B8142C]"
+                                      : "bg-[#166534]";
 
-                                return (
-                                  <div
-                                    key={r.id}
-                                    data-room-id={r.id}
-                                    onClick={e => {
-                                      if (e.shiftKey) {
-                                        e.preventDefault();
-                                        toggleRoomSelect(r.id, true);
-                                      } else {
-                                        setDrawerRoom(r);
-                                      }
-                                    }}
-                                    onContextMenu={e => {
-                                      e.preventDefault();
-                                      const targetIds = selectedIds.has(r.id)
-                                        ? Array.from(selectedIds)
-                                        : [r.id];
-                                      setContextMenu({
-                                        x: e.clientX,
-                                        y: e.clientY,
-                                        room: r,
-                                        targetIds,
-                                        floorRooms: fRooms,
-                                      });
-                                    }}
-                                    className={cn(
-                                      "relative rounded-xl border bg-white p-3 transition-all cursor-pointer hover:-translate-y-0.5 hover:shadow-sm",
-                                      checked
-                                        ? "border-[#c8102e] ring-2 ring-[#c8102e]/20 bg-red-50/15"
-                                        : isLocked
-                                        ? "border-slate-200 bg-slate-50/70 text-slate-600"
-                                        : "border-slate-200 hover:border-slate-300"
-                                    )}
-                                  >
-                                    <div className="flex items-center justify-between gap-1">
-                                      <span className="inline-flex items-center gap-1.5 font-mono text-sm font-extrabold text-slate-900">
-                                        <span className={cn("h-2 w-2 rounded-full shrink-0", statusDot)} />
-                                        {r.room_code}
-                                      </span>
-                                      <input
-                                        type="checkbox"
-                                        checked={checked}
-                                        onClick={e => e.stopPropagation()}
-                                        onChange={e => {
-                                          const native = e.nativeEvent as MouseEvent;
-                                          toggleRoomSelect(r.id, Boolean(native.shiftKey));
+                                    const bedFillCls = isLocked
+                                      ? "border-[#CBD2DC] bg-[#E2E6EC]"
+                                      : isOver
+                                      ? "border-[#C2410C] bg-[#C2410C]"
+                                      : isFull
+                                      ? "border-[#B8142C] bg-[#B8142C]"
+                                      : "border-[#14191F] bg-[#14191F]";
+
+                                    return (
+                                      <div
+                                        key={r.id}
+                                        data-room-id={r.id}
+                                        onClick={e => {
+                                          if (e.shiftKey) {
+                                            e.preventDefault();
+                                            toggleRoomSelect(r.id, true);
+                                          } else {
+                                            setDrawerRoom(r);
+                                          }
                                         }}
-                                        aria-label={`Chọn phòng ${r.room_code}`}
-                                        className="h-4 w-4 rounded border-slate-300 accent-[#c8102e] cursor-pointer"
-                                      />
-                                    </div>
-
-                                    {viewMode === "DETAIL" ? (
-                                      <div className="mt-2.5 space-y-2">
-                                        <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-700">
-                                          <span className="tabular-nums">
-                                            {r.current_count}/{r.capacity} chỗ
+                                        onContextMenu={e => {
+                                          e.preventDefault();
+                                          const targetIds = selectedIds.has(r.id)
+                                            ? Array.from(selectedIds)
+                                            : [r.id];
+                                          setContextMenu({
+                                            x: e.clientX,
+                                            y: e.clientY,
+                                            room: r,
+                                            targetIds,
+                                            floorRooms: fRooms,
+                                          });
+                                        }}
+                                        className={cn(
+                                          "relative rounded border bg-white p-2.5 transition-colors cursor-pointer",
+                                          isLocked && "hatch-locked bg-[#FAFAFA]",
+                                          checked
+                                            ? "border-2 border-[#B8142C] bg-[#FDF2F4]/50"
+                                            : "border-[#CBD2DC] hover:border-[#14191F]"
+                                        )}
+                                      >
+                                        <div className="flex items-center justify-between gap-1">
+                                          <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-[#14191F] tabular-nums">
+                                            <span className={cn("h-2 w-2 rounded-[2px] shrink-0", dotCls)} />
+                                            {r.room_code}
                                           </span>
-                                          <span
-                                            className={cn(
-                                              "rounded-md px-2 py-0.5 text-[11px] font-bold",
-                                              r.gender_type === "MALE"
-                                                ? "bg-sky-50 text-sky-700"
-                                                : r.gender_type === "FEMALE"
-                                                ? "bg-rose-50 text-rose-700"
-                                                : "bg-slate-100 text-slate-600"
-                                            )}
-                                          >
-                                            {r.gender_type === "MALE" ? "Nam" : r.gender_type === "FEMALE" ? "Nữ" : "Trống"}
-                                          </span>
-                                        </div>
-                                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                                          <div
-                                            className={cn("h-full rounded-full transition-all", barColor)}
-                                            style={{ width: `${pct}%` }}
+                                          <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onClick={e => e.stopPropagation()}
+                                            onChange={e => {
+                                              const native = e.nativeEvent as MouseEvent;
+                                              toggleRoomSelect(r.id, Boolean(native.shiftKey));
+                                            }}
+                                            aria-label={`Chọn phòng ${r.room_code}`}
+                                            className="h-3.5 w-3.5 rounded border-[#CBD2DC] accent-[#B8142C] cursor-pointer"
                                           />
                                         </div>
+
+                                        {viewMode === "DETAIL" ? (
+                                          <div className="mt-2 space-y-2">
+                                            {r.capacity > 0 && r.capacity <= 12 ? (
+                                              <div className="flex flex-wrap gap-1">
+                                                {Array.from({ length: r.capacity }).map((_, idx) => {
+                                                  const occupied = idx < r.current_count;
+                                                  return (
+                                                    <span
+                                                      key={idx}
+                                                      className={cn(
+                                                        "h-2.5 flex-1 min-w-[8px] rounded-[2px] border",
+                                                        occupied
+                                                          ? bedFillCls
+                                                          : isLocked
+                                                          ? "border-[#CBD2DC] bg-[#F1F3F5]"
+                                                          : "border-[#166534] bg-[#ECFDF5]"
+                                                      )}
+                                                    />
+                                                  );
+                                                })}
+                                              </div>
+                                            ) : null}
+                                            <div className="flex items-center justify-between text-xs tabular-nums">
+                                              <span
+                                                className={cn(
+                                                  "font-semibold",
+                                                  isLocked
+                                                    ? "text-[#475569]"
+                                                    : isOver
+                                                    ? "text-[#9A3412]"
+                                                    : isFull
+                                                    ? "text-[#B8142C]"
+                                                    : "text-[#166534]"
+                                                )}
+                                              >
+                                                {r.current_count}/{r.capacity} chỗ
+                                              </span>
+                                              <span className="text-[#5C6672]">
+                                                {r.gender_type === "MALE"
+                                                  ? "Nam"
+                                                  : r.gender_type === "FEMALE"
+                                                  ? "Nữ"
+                                                  : "Linh hoạt"}
+                                              </span>
+                                            </div>
+                                          </div>
+                                        ) : (
+                                          <div className="mt-1 flex items-center justify-between text-[11px] font-medium text-[#5C6672] tabular-nums">
+                                            <span>{r.current_count}/{r.capacity}</span>
+                                            <span>{r.gender_type === "MALE" ? "Nam" : r.gender_type === "FEMALE" ? "Nữ" : "—"}</span>
+                                          </div>
+                                        )}
                                       </div>
-                                    ) : (
-                                      <div className="mt-1.5 flex items-center justify-between text-xs font-bold text-slate-600 tabular-nums">
-                                        <span>{r.current_count}/{r.capacity}</span>
-                                        <span>{r.gender_type === "MALE" ? "Nam" : r.gender_type === "FEMALE" ? "Nữ" : "—"}</span>
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
                 );
               })}
-            </div>
-          )}
-
-          {/* ── FLOATING ACTION BAR ── */}
-          {selectedIds.size > 0 && (
-            <div className="fixed bottom-5 left-4 right-4 lg:left-[calc(18rem+1.5rem)] lg:right-6 z-30 mx-auto max-w-4xl animate-fade-up rounded-2xl border border-white/12 bg-slate-900/95 p-3.5 text-white shadow-2xl backdrop-blur-md">
-              {showAdvancedBulk && (
-                <div className="mb-3 flex flex-wrap items-center gap-2.5 border-b border-white/10 pb-3">
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      placeholder="Giá mới (đ)"
-                      value={bulkPrice}
-                      onChange={e => setBulkPrice(e.target.value)}
-                      className="min-h-[38px] w-32 rounded-xl bg-white px-3 text-sm font-semibold text-slate-900 tabular-nums"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => bulkPrice && runBulkPatch({ updates: { price: Number(bulkPrice) } })}
-                      className="min-h-[38px] rounded-xl bg-[#c8102e] px-3 text-sm font-bold text-white hover:bg-[#a50d26] transition"
-                    >
-                      Đổi giá
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      placeholder="Số chỗ"
-                      value={bulkCapacity}
-                      onChange={e => setBulkCapacity(e.target.value)}
-                      className="min-h-[38px] w-24 rounded-xl bg-white px-3 text-sm font-semibold text-slate-900 tabular-nums"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => bulkCapacity !== "" && runBulkPatch({ updates: { capacity: Number(bulkCapacity) } })}
-                      className="min-h-[38px] rounded-xl bg-[#c8102e] px-3 text-sm font-bold text-white hover:bg-[#a50d26] transition"
-                    >
-                      Đổi chỗ
-                    </button>
-                  </div>
-
-                  {amenities.length > 0 && (
-                    <div className="flex items-center gap-1.5">
-                      <select
-                        value={bulkAmenityId}
-                        onChange={e => setBulkAmenityId(e.target.value)}
-                        className="min-h-[38px] rounded-xl bg-white px-2.5 text-sm font-semibold text-slate-900"
-                      >
-                        <option value="">-- Chọn tiện ích --</option>
-                        {amenities.map(a => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => bulkAmenityId && runBulkPatch({ updates: {}, add_amenity_ids: [bulkAmenityId] })}
-                        className="min-h-[38px] rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white hover:bg-emerald-500 transition"
-                      >
-                        +Gán
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => bulkAmenityId && runBulkPatch({ updates: {}, remove_amenity_ids: [bulkAmenityId] })}
-                        className="min-h-[38px] rounded-xl bg-red-600 px-3 text-sm font-bold text-white hover:bg-red-500 transition"
-                      >
-                        -Gỡ
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-xl bg-[#c8102e] px-3 py-1.5 text-sm font-extrabold text-white tabular-nums">
-                  Đã chọn {selectedIds.size} phòng
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() => runBulkPatch({ updates: { is_locked: true } })}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-sm font-bold text-white hover:bg-white/20 transition"
-                >
-                  <Lock className="h-4 w-4" /> Khóa
-                </button>
-                <button
-                  type="button"
-                  onClick={() => runBulkPatch({ updates: { is_locked: false } })}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-500 transition"
-                >
-                  <Unlock className="h-4 w-4" /> Mở
-                </button>
-
-                <select
-                  onChange={e => {
-                    if (!e.target.value) return;
-                    const val = e.target.value === "AUTO" ? null : e.target.value;
-                    runBulkPatch({ updates: { fixed_gender: val } });
-                    e.target.value = "";
-                  }}
-                  className="min-h-[38px] rounded-xl border border-white/15 bg-white px-3 text-sm font-semibold text-slate-900"
-                >
-                  <option value="">Đổi giới tính...</option>
-                  <option value="AUTO">Tự động</option>
-                  <option value="MALE">Nam cố định</option>
-                  <option value="FEMALE">Nữ cố định</option>
-                </select>
-
-                <button
-                  type="button"
-                  onClick={() => setShowAdvancedBulk(v => !v)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold transition",
-                    showAdvancedBulk ? "bg-white text-slate-900" : "bg-white/10 text-white hover:bg-white/20"
-                  )}
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                  Nâng cao
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedIds(new Set());
-                    setShowAdvancedBulk(false);
-                  }}
-                  className="ml-auto rounded-xl border border-white/20 px-3.5 py-2 text-sm font-bold text-white/85 hover:bg-white/10 transition"
-                >
-                  Bỏ chọn
-                </button>
-              </div>
             </div>
           )}
         </>
@@ -898,19 +939,19 @@ export default function AdminRoomsPage() {
               {masterError}
             </div>
           )}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {/* Buildings */}
-            <div className="bento-card rounded-3xl p-6 space-y-5">
+            <div className="arch-panel p-5 space-y-4">
               <div>
-                <h2 className="text-xl font-extrabold text-[#111114]">Danh mục Tòa nhà / Dãy</h2>
-                <p className="mt-1 text-sm text-stone-500">
-                  Bước 1: Tạo tòa nhà → Bước 2: Bấm &quot;+ Tạo phòng&quot; ngay trên tòa nhà đó.
+                <h2 className="font-display text-lg font-bold text-[#14191F]">Danh mục tòa nhà</h2>
+                <p className="mt-0.5 text-sm text-[#5C6672]">
+                  Tạo tòa nhà trước, sau đó tạo phòng theo từng tòa hoặc hàng loạt.
                 </p>
               </div>
-              <form onSubmit={handleCreateBuilding} className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
+              <form onSubmit={handleCreateBuilding} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12 items-end">
                 <div className="sm:col-span-3">
-                  <label className="mb-1 block text-xs font-extrabold uppercase text-stone-600">
-                    Mã tòa <span className="text-[#c8102e]">*</span>
+                  <label className="mb-1 block text-xs font-medium text-[#5C6672]">
+                    Mã tòa <span className="text-[#B8142C]">*</span>
                   </label>
                   <input
                     type="text"
@@ -918,12 +959,12 @@ export default function AdminRoomsPage() {
                     value={bCode}
                     onChange={e => setBCode(e.target.value)}
                     placeholder="VD: D10"
-                    className="min-h-[46px] w-full rounded-2xl border border-black/15 bg-[#f6f5f2] px-3.5 text-base font-mono uppercase focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-md border border-[#CBD2DC] bg-white px-3 text-sm uppercase tabular-nums focus:border-[#B8142C] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-4">
-                  <label className="mb-1 block text-xs font-extrabold uppercase text-stone-600">
-                    Tên tòa nhà <span className="text-[#c8102e]">*</span>
+                  <label className="mb-1 block text-xs font-medium text-[#5C6672]">
+                    Tên tòa nhà <span className="text-[#B8142C]">*</span>
                   </label>
                   <input
                     type="text"
@@ -931,23 +972,23 @@ export default function AdminRoomsPage() {
                     value={bName}
                     onChange={e => setBName(e.target.value)}
                     placeholder="VD: Nhà D10"
-                    className="min-h-[46px] w-full rounded-2xl border border-black/15 bg-[#f6f5f2] px-3.5 text-base focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-md border border-[#CBD2DC] bg-white px-3 text-sm focus:border-[#B8142C] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-extrabold uppercase text-stone-600">Thứ tự</label>
+                  <label className="mb-1 block text-xs font-medium text-[#5C6672]">Thứ tự</label>
                   <input
                     type="number"
                     min={1}
                     value={bSort}
                     onChange={e => setBSort(Number(e.target.value))}
-                    className="min-h-[46px] w-full rounded-2xl border border-black/15 bg-[#f6f5f2] px-3 text-base focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-md border border-[#CBD2DC] bg-white px-3 text-sm tabular-nums focus:border-[#B8142C] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-3">
                   <button
                     type="submit"
-                    className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[#c8102e] px-4 text-sm font-extrabold text-white hover:bg-[#a50d26] transition"
+                    className="flex h-10 w-full items-center justify-center gap-1.5 rounded-md bg-[#B8142C] px-3 text-sm font-semibold text-white hover:bg-[#961024] transition-colors"
                   >
                     <Plus className="h-4 w-4" /> Thêm tòa
                   </button>
@@ -1058,25 +1099,25 @@ export default function AdminRoomsPage() {
             </div>
 
             {/* Amenities */}
-            <div className="bento-card rounded-3xl p-6 space-y-5">
+            <div className="arch-panel p-5 space-y-4">
               <div>
-                <h2 className="text-xl font-extrabold text-[#111114]">Danh mục Tiện ích</h2>
-                <p className="mt-1 text-sm text-stone-500">
-                  Các nhãn tiện ích để gắn cho phòng và giúp sinh viên lọc phòng nhanh chóng.
+                <h2 className="font-display text-lg font-bold text-[#14191F]">Danh mục tiện ích</h2>
+                <p className="mt-0.5 text-sm text-[#5C6672]">
+                  Tiện ích dùng để gắn cho phòng và làm bộ lọc ở cổng sinh viên.
                 </p>
               </div>
-              <form onSubmit={handleCreateAmenity} className="flex gap-2.5">
+              <form onSubmit={handleCreateAmenity} className="flex gap-2">
                 <input
                   type="text"
                   required
                   value={aName}
                   onChange={e => setAName(e.target.value)}
                   placeholder="Nhập tên tiện ích mới..."
-                  className="min-h-[46px] flex-1 rounded-2xl border border-black/15 bg-[#f6f5f2] px-4 text-base focus:border-[#c8102e] focus:bg-white focus:outline-none"
+                  className="h-10 flex-1 rounded-md border border-[#CBD2DC] bg-white px-3 text-sm focus:border-[#B8142C] focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="flex min-h-[46px] items-center gap-1.5 rounded-2xl bg-[#111114] px-5 text-sm font-extrabold text-white hover:bg-[#c8102e] transition"
+                  className="flex h-10 items-center gap-1.5 rounded-md bg-[#14191F] px-4 text-sm font-semibold text-white hover:bg-[#B8142C] transition-colors"
                 >
                   <Plus className="h-4 w-4" /> Thêm
                 </button>

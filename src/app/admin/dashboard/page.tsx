@@ -2,18 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BedDouble,
-  Building2,
-  CalendarRange,
-  ChevronRight,
-  ClipboardCheck,
-  Clock,
-  History,
-  Settings,
-  TrendingUp,
-} from "lucide-react";
+import { CalendarClock, ClipboardCheck, Settings } from "lucide-react";
+import { MOCK_UPCOMING_VACANCIES } from "@/lib/mock-demo-data";
+import { ADMIN_BTN_PRIMARY_CLS, ADMIN_BTN_SECONDARY_CLS } from "@/lib/admin-ui";
 
 interface DashboardData {
   kpi: {
@@ -43,16 +34,16 @@ interface DashboardData {
   }[];
 }
 
-const ACTION_LABELS: Record<string, { label: string; dot: string }> = {
-  UPDATE_REG_STATUS: { label: "Cập nhật trạng thái đơn", dot: "bg-[#c8102e]" },
-  TRANSFER_ROOM: { label: "Chuyển phòng sinh viên", dot: "bg-sky-500" },
-  TRANSFER_ROOM_OVERRIDE: { label: "Chuyển phòng (Ghi đè)", dot: "bg-amber-500" },
-  ADD_STUDENT_MANUAL: { label: "Xếp sinh viên thủ công", dot: "bg-emerald-500" },
-  OVERRIDE_CAPACITY: { label: "Xếp vượt sức chứa", dot: "bg-amber-600" },
-  CHECKOUT_WAVE: { label: "Thanh lý toàn bộ đợt", dot: "bg-stone-700" },
-  ACTIVATE_WAVE: { label: "Kích hoạt đợt đăng ký", dot: "bg-emerald-600" },
-  IMPORT_BATCH: { label: "Import danh sách Excel", dot: "bg-indigo-500" },
-  UPDATE_SYSTEM_CONFIG: { label: "Cập nhật cấu hình & Form", dot: "bg-purple-500" },
+const ACTION_LABELS: Record<string, string> = {
+  UPDATE_REG_STATUS: "Cập nhật trạng thái đơn",
+  TRANSFER_ROOM: "Chuyển phòng sinh viên",
+  TRANSFER_ROOM_OVERRIDE: "Chuyển phòng (ghi đè)",
+  ADD_STUDENT_MANUAL: "Xếp sinh viên thủ công",
+  OVERRIDE_CAPACITY: "Xếp vượt sức chứa",
+  CHECKOUT_WAVE: "Thanh lý toàn bộ đợt",
+  ACTIVATE_WAVE: "Kích hoạt đợt đăng ký",
+  IMPORT_BATCH: "Nhập danh sách Excel",
+  UPDATE_SYSTEM_CONFIG: "Cập nhật cài đặt hệ thống",
 };
 
 export default function AdminDashboardPage() {
@@ -62,9 +53,9 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     let active = true;
     fetch("/api/admin/dashboard")
-      .then(r => r.json())
+      .then(r => (r.ok ? r.json() : null))
       .then(d => {
-        if (active) setData(d);
+        if (active && d) setData(d);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -76,305 +67,250 @@ export default function AdminDashboardPage() {
 
   if (loading || !data) {
     return (
-      <div className="space-y-6">
-        <div className="skeleton h-12 w-80 rounded-2xl" />
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="skeleton h-56 rounded-3xl lg:col-span-6" />
-          <div className="skeleton h-56 rounded-3xl lg:col-span-3" />
-          <div className="skeleton h-56 rounded-3xl lg:col-span-3" />
-        </div>
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="skeleton h-72 rounded-3xl lg:col-span-7" />
-          <div className="skeleton h-72 rounded-3xl lg:col-span-5" />
-        </div>
+      <div className="space-y-5">
+        <div className="skeleton h-24 rounded-md" />
+        <div className="skeleton h-72 rounded-md" />
       </div>
     );
   }
 
   const { kpi, buildingStats, recentLogs } = data;
   const freeBeds = Math.max(0, kpi.totalCapacity - kpi.totalOccupied);
-  const pct = Math.min(100, Math.max(0, kpi.occupancyRate));
-  const radius = 52;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (pct / 100) * circumference;
+  const upcomingCount = MOCK_UPCOMING_VACANCIES.length;
 
   return (
-    <div className="space-y-7">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111114]">
-            Tổng quan Vận hành KTX
-          </h1>
-          <p className="mt-1 text-[15px] text-stone-500">
-            Theo dõi công suất giường ở thực tế, hàng chờ duyệt đơn và nhật ký toàn hệ thống.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/admin/settings"
-            className="inline-flex items-center gap-2 rounded-2xl border border-black/10 bg-white px-4 py-2.5 text-sm font-bold text-[#111114] shadow-xs hover:bg-stone-100 transition"
-          >
-            <Settings className="h-4 w-4" />
-            Mở/Đóng Cổng
+    <div className="space-y-5">
+      {/* Compact Top Action Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-[#5C6672]">
+          Theo dõi việc cần xử lý hôm nay, tỷ lệ lấp đầy thực tế và các giường sắp trống.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/registrations" className={ADMIN_BTN_PRIMARY_CLS}>
+            <ClipboardCheck className="h-4 w-4" />
+            <span>Mở Xét duyệt Đơn</span>
           </Link>
-          <Link
-            href="/admin/rooms"
-            className="inline-flex items-center gap-2 rounded-2xl bg-[#c8102e] px-5 py-2.5 text-[15px] font-extrabold text-white shadow-lg shadow-red-600/25 transition hover:bg-[#a50d26]"
-          >
-            <span>Bản đồ 300 Phòng</span>
-            <ArrowRight className="h-4 w-4" />
+          <Link href="/admin/timeline" className={ADMIN_BTN_SECONDARY_CLS}>
+            <CalendarClock className="h-4 w-4" />
+            <span>Lịch chiếm phòng</span>
+          </Link>
+          <Link href="/admin/settings" className={ADMIN_BTN_SECONDARY_CLS}>
+            <Settings className="h-4 w-4" />
+            <span>Mở / Đóng cổng</span>
           </Link>
         </div>
       </div>
 
-      {/* ── BENTO GRID ROW 1 (Asymmetric 6 + 3 + 3) ── */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Hero Bento Tile: Capacity Gauge + Quick Actions */}
-        <section className="bento-card rounded-3xl p-6 sm:p-7 lg:col-span-6 flex flex-col justify-between gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-            {/* SVG Circular Gauge */}
-            <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
-              <svg className="h-36 w-36 -rotate-90" viewBox="0 0 128 128">
-                <circle
-                  cx="64"
-                  cy="64"
-                  r={radius}
-                  fill="none"
-                  stroke="#edeae4"
-                  strokeWidth="12"
-                />
-                <circle
-                  cx="64"
-                  cy="64"
-                  r={radius}
-                  fill="none"
-                  stroke="#c8102e"
-                  strokeWidth="12"
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  className="transition-all duration-700"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="font-mono text-3xl font-extrabold tabular-nums text-[#111114]">
-                  {pct}%
-                </span>
-                <span className="text-xs font-bold uppercase text-stone-500">Lấp đầy</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
-                Công suất toàn ký túc xá
-              </p>
-              <p className="font-mono text-4xl font-extrabold tracking-tight tabular-nums text-[#111114]">
-                {kpi.totalOccupied}
-                <span className="text-2xl font-bold text-stone-400"> / {kpi.totalCapacity}</span>
-              </p>
-              <p className="text-[15px] font-semibold text-stone-600">
-                Còn trống{" "}
-                <span className="font-extrabold text-emerald-700">{freeBeds} giường</span> sẵn sàng tiếp nhận sinh viên
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5 border-t border-black/8 pt-4">
-            <Link
-              href="/admin/rooms"
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#f6f5f2] px-3 py-2.5 text-sm font-bold text-[#111114] hover:bg-stone-200 transition"
-            >
-              <BedDouble className="h-4 w-4 text-[#c8102e]" />
-              Phòng ở
-            </Link>
+      {/* Hairline-divided Operational Strip (no gradient hero cards, no decorative rings) */}
+      <section
+        aria-label="Chỉ số vận hành"
+        className="arch-panel grid grid-cols-1 divide-y divide-[#E2E6EC] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x"
+      >
+        <div className="p-4 lg:p-5 sm:border-r sm:border-b lg:border-b-0 lg:border-r-0 border-[#E2E6EC]">
+          <p className="text-xs font-medium text-[#5C6672]">Đơn chờ duyệt</p>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <span className="font-display text-3xl font-bold text-[#9A3412] tabular-nums">
+              {kpi.pendingCount}
+            </span>
             <Link
               href="/admin/registrations"
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#f6f5f2] px-3 py-2.5 text-sm font-bold text-[#111114] hover:bg-stone-200 transition"
+              className="text-xs font-medium text-[#B8142C] hover:underline"
             >
-              <ClipboardCheck className="h-4 w-4 text-[#c8102e]" />
-              Đơn nộp
+              Duyệt ngay
             </Link>
-            <Link
-              href="/admin/waves"
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#f6f5f2] px-3 py-2.5 text-sm font-bold text-[#111114] hover:bg-stone-200 transition"
-            >
-              <CalendarRange className="h-4 w-4 text-[#c8102e]" />
-              Đợt ĐK
-            </Link>
-          </div>
-        </section>
-
-        {/* Pending Queue Spotlight Card */}
-        <Link
-          href="/admin/registrations"
-          className="group relative overflow-hidden rounded-3xl obsidian-mesh p-6 sm:p-7 text-white shadow-xl shadow-black/15 lg:col-span-3 flex flex-col justify-between transition hover:-translate-y-0.5"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-red-200">
-              Hồ sơ chờ duyệt
-            </span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#c8102e] text-white">
-              <Clock className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="my-4">
-            <p className="font-mono text-5xl font-extrabold tracking-tight tabular-nums text-white">
-              {kpi.pendingCount}
-            </p>
-            <p className="mt-1.5 text-sm font-medium text-white/70">
-              {kpi.pendingCount > 0 ? "Đơn đang giữ chỗ cần xử lý" : "Không có đơn tồn đọng"}
-            </p>
-          </div>
-
-          <span className="inline-flex items-center gap-1.5 text-[15px] font-extrabold text-[#ff4d67] group-hover:translate-x-1 transition-transform">
-            Đi tới xét duyệt <ChevronRight className="h-4 w-4" />
-          </span>
-        </Link>
-
-        {/* Total Rooms Breakdown Card */}
-        <div className="bento-card rounded-3xl p-6 sm:p-7 lg:col-span-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
-              Quỹ phòng KTX
-            </span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f6f5f2] text-[#111114]">
-              <Building2 className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="my-4">
-            <p className="font-mono text-5xl font-extrabold tracking-tight tabular-nums text-[#111114]">
-              {kpi.totalRooms}
-            </p>
-            <p className="mt-1.5 text-sm font-medium text-stone-500">
-              Tổng số phòng đã khởi tạo
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm font-bold">
-              <span className="text-emerald-700">{kpi.openRooms} đang mở</span>
-              <span className="text-stone-500">{kpi.lockedRooms} khóa/bảo trì</span>
-            </div>
-            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-stone-200">
-              <div
-                className="bg-emerald-600 transition-all"
-                style={{
-                  width: `${kpi.totalRooms > 0 ? Math.round((kpi.openRooms / kpi.totalRooms) * 100) : 0}%`,
-                }}
-              />
-            </div>
           </div>
         </div>
-      </div>
 
-      {/* ── BENTO GRID ROW 2 (Building Utilization 7 + Audit Timeline 5) ── */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Building Breakdown */}
-        <section className="bento-card rounded-3xl p-6 sm:p-7 lg:col-span-7">
-          <div className="mb-6 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-1.5 rounded-full bg-[#c8102e]" />
-              <div>
-                <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#111114]">
-                  <TrendingUp className="h-5 w-5 text-[#c8102e]" />
-                  Công suất theo từng Tòa nhà
-                </h2>
-                <p className="text-sm text-stone-500">Tỷ lệ lấp đầy giường thực tế tại các dãy nhà</p>
-              </div>
-            </div>
+        <div className="p-4 lg:p-5 sm:border-b lg:border-b-0 border-[#E2E6EC]">
+          <p className="text-xs font-medium text-[#5C6672]">Tỷ lệ lấp đầy</p>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+            <span className="font-display text-3xl font-bold text-[#14191F]">
+              {kpi.occupancyRate}%
+            </span>
+            <span className="text-xs text-[#5C6672]">
+              {kpi.totalOccupied}/{kpi.totalCapacity} giường
+            </span>
           </div>
+          <div className="mt-2 h-1.5 w-full bg-[#F1F3F5]">
+            <div
+              className="h-full bg-[#166534]"
+              style={{ width: `${Math.min(100, Math.max(0, kpi.occupancyRate))}%` }}
+            />
+          </div>
+        </div>
 
-          {buildingStats.length === 0 ? (
-            <p className="py-10 text-center text-[15px] text-stone-400">Chưa có dữ liệu tòa nhà.</p>
-          ) : (
-            <div className="space-y-5">
-              {buildingStats.map(b => (
-                <div key={b.id} className="rounded-2xl bg-[#f6f5f2] p-4">
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="rounded-xl bg-[#111114] px-3 py-1 font-mono text-sm font-extrabold text-white">
-                        {b.code}
-                      </span>
-                      <span className="text-base font-extrabold text-[#111114]">{b.name}</span>
-                      <span className="text-sm font-medium text-stone-500">· {b.rooms} phòng</span>
-                    </div>
-                    <div className="font-mono text-base font-extrabold tabular-nums text-[#111114]">
-                      {b.rate}%{" "}
-                      <span className="font-sans text-sm font-semibold text-stone-500">
-                        ({b.occupied}/{b.capacity} giường)
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-stone-200/80">
-                    <div
-                      className="h-full rounded-full brand-gradient transition-all duration-500"
-                      style={{ width: `${Math.min(100, b.rate)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <div className="p-4 lg:p-5 sm:border-r lg:border-r-0 border-[#E2E6EC]">
+          <p className="text-xs font-medium text-[#5C6672]">Phòng sắp trống (dữ liệu mẫu)</p>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+            <span className="font-display text-3xl font-bold text-[#B8142C]">
+              {upcomingCount}
+            </span>
+            <Link href="/admin/timeline" className="text-xs font-medium text-[#5C6672] hover:text-[#14191F] hover:underline">
+              Xem lịch
+            </Link>
+          </div>
+        </div>
 
-        {/* Activity Timeline */}
-        <section className="bento-card rounded-3xl p-6 sm:p-7 lg:col-span-5 flex flex-col">
-          <div className="mb-5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-1.5 rounded-full bg-[#111114]" />
-              <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#111114]">
-                <History className="h-5 w-5 text-stone-700" />
-                Hoạt động gần nhất
+        <div className="p-4 lg:p-5">
+          <p className="text-xs font-medium text-[#5C6672]">Giường trống sẵn sàng</p>
+          <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+            <span className="font-display text-3xl font-bold text-[#166534]">
+              {freeBeds}
+            </span>
+            <span className="text-xs text-[#5C6672]">
+              {kpi.openRooms} mở · {kpi.lockedRooms} khóa
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Main 2-column operational tables */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Upcoming vacating rooms table (mock clearly labeled) */}
+        <section className="arch-panel overflow-hidden lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E6EC] px-4 py-3">
+            <div>
+              <h2 className="font-display text-base font-bold text-[#14191F]">
+                Phòng & giường sắp trống
               </h2>
+              <p className="text-xs text-[#5C6672]">
+                Dữ liệu mẫu dự kiến trả phòng / mở lại sau bảo trì
+              </p>
             </div>
-            <Link
-              href="/admin/audit-logs"
-              className="text-sm font-extrabold text-[#c8102e] hover:underline"
-            >
-              Xem tất cả →
+            <Link href="/admin/timeline" className="text-xs font-medium text-[#B8142C] hover:underline">
+              Mở lịch chiếm phòng
             </Link>
           </div>
 
-          {recentLogs.length === 0 ? (
-            <p className="py-10 text-center text-[15px] text-stone-400">Chưa có nhật ký hoạt động nào.</p>
-          ) : (
-            <div className="space-y-2.5 overflow-y-auto">
-              {recentLogs.map(l => {
-                const meta = ACTION_LABELS[l.action] ?? { label: l.action, dot: "bg-stone-500" };
-                return (
-                  <div
-                    key={l.id}
-                    className="flex items-start justify-between gap-3 rounded-2xl border border-black/6 bg-[#f6f5f2]/60 px-4 py-3 hover:bg-[#f6f5f2] transition"
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} />
-                      <div className="min-w-0">
-                        <p className="truncate text-[15px] font-bold text-[#111114]">{meta.label}</p>
-                        <p className="mt-0.5 truncate text-xs font-medium text-stone-500">
-                          Bởi <strong className="text-stone-700">{l.actor}</strong> ·{" "}
-                          <span className="font-mono">{l.action}</span>
-                        </p>
-                      </div>
-                    </div>
-                    <span className="shrink-0 font-mono text-xs font-semibold text-stone-500">
-                      {new Date(l.created_at).toLocaleString("vi-VN", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        day: "2-digit",
-                        month: "2-digit",
-                      })}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <div className="overflow-x-auto">
+            <table className="arch-table w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th className="px-4 py-2.5">Phòng</th>
+                  <th className="px-4 py-2.5">Vị trí</th>
+                  <th className="px-4 py-2.5">Nội dung</th>
+                  <th className="px-4 py-2.5 text-right">Ngày dự kiến</th>
+                  <th className="px-4 py-2.5 text-right">Còn lại</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {MOCK_UPCOMING_VACANCIES.map(item => (
+                  <tr key={`${item.room_code}-${item.bed_code}`}>
+                    <td className="px-4 py-2.5 font-display font-bold text-[#14191F]">
+                      {item.room_code}
+                    </td>
+                    <td className="px-4 py-2.5 text-[#5C6672]">
+                      {item.building_name} · T{item.floor} ({item.bed_code})
+                    </td>
+                    <td className="px-4 py-2.5 text-[#14191F]">{item.student_name}</td>
+                    <td className="px-4 py-2.5 text-right text-[#5C6672]">{item.vacate_date}</td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold text-[#9A3412]">
+                      {item.days_left} ngày
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Building Occupancy Summary */}
+        <section className="arch-panel overflow-hidden lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-[#E2E6EC] px-4 py-3">
+            <h2 className="font-display text-base font-bold text-[#14191F]">
+              Công suất theo tòa nhà
+            </h2>
+            <Link href="/admin/rooms" className="text-xs font-medium text-[#B8142C] hover:underline">
+              Quản lý phòng
+            </Link>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="arch-table w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th className="px-4 py-2.5">Tòa nhà</th>
+                  <th className="px-3 py-2.5 text-right">Phòng</th>
+                  <th className="px-3 py-2.5 text-right">Đang ở</th>
+                  <th className="px-4 py-2.5 text-right">Lấp đầy</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {buildingStats.map(b => (
+                  <tr key={b.id}>
+                    <td className="px-4 py-2.5 font-medium text-[#14191F]">
+                      {b.name} <span className="text-xs text-[#5C6672]">({b.code})</span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-[#5C6672]">{b.rooms}</td>
+                    <td className="px-3 py-2.5 text-right text-[#14191F]">
+                      {b.occupied}/{b.capacity}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-semibold text-[#14191F]">
+                      {b.rate}%
+                    </td>
+                  </tr>
+                ))}
+                {buildingStats.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-sm text-[#5C6672]">
+                      Chưa có tòa nhà nào. Thêm tòa mới ở mục Quản lý Phòng.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
+
+      {/* Recent Audit Activity (full-width compact scannable table) */}
+      <section className="arch-panel overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#E2E6EC] px-4 py-3">
+          <h2 className="font-display text-base font-bold text-[#14191F]">
+            Hoạt động gần đây
+          </h2>
+          <Link href="/admin/audit-logs" className="text-xs font-medium text-[#B8142C] hover:underline">
+            Xem toàn bộ nhật ký
+          </Link>
+        </div>
+        {recentLogs.length === 0 ? (
+          <div className="px-4 py-8 text-center text-sm text-[#5C6672]">
+            Chưa có hoạt động nào được ghi nhận. Khi duyệt đơn hoặc chỉnh sửa phòng, nhật ký sẽ hiện tại đây.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="arch-table w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th className="px-4 py-2.5">Hành động</th>
+                  <th className="px-4 py-2.5">Người thực hiện</th>
+                  <th className="px-4 py-2.5">Đối tượng</th>
+                  <th className="px-4 py-2.5 text-right">Thời gian</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {recentLogs.slice(0, 6).map(log => (
+                  <tr key={log.id}>
+                    <td className="px-4 py-2.5 font-medium text-[#14191F]">
+                      {ACTION_LABELS[log.action] ?? log.action}
+                    </td>
+                    <td className="px-4 py-2.5 text-[#5C6672]">{log.actor}</td>
+                    <td className="px-4 py-2.5 text-[#5C6672]">{log.target_type}</td>
+                    <td className="px-4 py-2.5 text-right text-xs text-[#5C6672]">
+                      {new Date(log.created_at).toLocaleString("vi-VN", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
